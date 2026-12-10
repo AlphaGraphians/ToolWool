@@ -1,14 +1,16 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Sparkles, X, BookOpen, Copy, Check,
-  ChevronRight, ChevronLeft, Sliders, AlertCircle,
   ChevronDown, LayoutGrid, Shuffle, Wand2, Download,
-  Star, Zap, Info, RotateCcw, ArrowUpRight, History,
+  Zap, Info, RotateCcw, ArrowUpRight, History,
   Settings2, Eye, EyeOff, PanelLeftClose, PanelLeftOpen,
-  Layers, Target, Camera, Palette, Sun, Moon
+  Layers, Target, Camera, Palette, Sun, Moon, Link2, RefreshCw
 } from 'lucide-react';
+
 // ─── TYPES ────────────────────────────────────────────────────────────────────
 type ModelKey = keyof typeof MODELS;
+type PromptStyle = 'cinematic' | 'editorial' | 'tags';
+
 interface HistoryEntry {
   id: string;
   model: string;
@@ -16,467 +18,669 @@ interface HistoryEntry {
   negative: string;
   tokens: number;
   timestamp: Date;
-  label?: string;
+  style: PromptStyle;
 }
+
 // ─── MODEL DEFINITIONS ────────────────────────────────────────────────────────
 const MODELS = {
   absolute_qnn: {
     name: 'AbsoluteReality QNN',
     badge: 'NPU',
-    badgeColor: 'bg-purple-500',
     accentColor: '#a855f7',
     clipSkip: 2,
     cfgRange: [5, 8] as [number, number],
     steps: [20, 30] as [number, number],
     sampler: 'DPM++ 2M Karras',
-    prefix: '(RAW photo:1.2), (photorealistic:1.4), (hyperrealistic:1.3), (masterpiece:1.2), (best quality:1.2), 8k uhd, dslr, soft lighting, high quality, film grain, Fujifilm XT3',
-    negative: '(worst quality:2), (low quality:2), (normal quality:2), lowres, bad anatomy, bad hands, ((missing fingers)), extra digit, fewer digits, (fused fingers:1.5), blurry, deformed, mutated, ugly, disgusting, poorly drawn face, bad proportions, gross proportions, extra limbs, cloned face, disfigured, out of frame, extra arms, extra legs, malformed limbs, missing arms, missing legs, watermark, signature, text',
-    tip: 'Mobile NPU optimized. Keep prompts under 75 tokens. Use (term:1.2–1.4) weights.',
+    cues: [
+      'captured as a realistic cinematic still with natural skin texture and subtle 35mm film grain',
+      'rendered with lifelike surface detail, authentic shadows, and natural film grain',
+      'filmed on 35mm stock with organic grain and realistic tonal depth',
+    ],
+    negative: 'lowres, blurry, bad anatomy, deformed hands, extra fingers, missing fingers, extra limbs, disfigured, plastic skin, watermark, signature, text',
+    tip: 'Great for realistic scenes and characters on mobile NPU. Keep CFG around 6–7.',
     strength: 95,
     speed: 90,
   },
   hyperspire: {
     name: 'HyperSpire V5 QNN',
     badge: 'NPU',
-    badgeColor: 'bg-purple-500',
     accentColor: '#7c3aed',
     clipSkip: 2,
     cfgRange: [6, 9] as [number, number],
     steps: [25, 35] as [number, number],
     sampler: 'Euler a',
-    prefix: '(masterpiece:1.3), (best quality:1.2), (ultra-detailed:1.1), (photorealistic:1.3), cinematic lighting, professional photography, sharp focus, 8k resolution',
-    negative: '(worst quality:2.0), (low quality:2.0), (normal quality:2.0), lowres, ((monochrome)), ((grayscale)), skin spots, acnes, skin blemishes, age spot, extra fingers, fewer fingers, strange fingers, bad hand, (bad anatomy:1.3), blurry, (duplicate:1.5), watermark, text, signature',
-    tip: 'Strong photorealism output. Works well with cinematic + lighting combos.',
+    cues: [
+      'framed like a dramatic feature-film still with crisp focus and rich shadow depth',
+      'composed with strong cinematic contrast, clean separation, and natural depth of field',
+      'shot with high-contrast cinematic framing and atmospheric shadow falloff',
+    ],
+    negative: 'lowres, monochrome, grayscale, bad anatomy, extra fingers, missing fingers, blurry, duplicate, watermark, text, signature',
+    tip: 'Strong for dramatic lighting, armor/action scenes, and wide or low-angle shots.',
     strength: 90,
     speed: 85,
   },
   realisian: {
     name: 'RealisianV6 QNN',
     badge: 'NPU',
-    badgeColor: 'bg-purple-500',
     accentColor: '#6366f1',
     clipSkip: 2,
     cfgRange: [5, 7] as [number, number],
     steps: [20, 28] as [number, number],
     sampler: 'DPM++ SDE',
-    prefix: '(8k, RAW photo, best quality, masterpiece:1.2), (realistic, photo-realistic:1.37), professional portrait, soft studio lighting, natural skin texture',
-    negative: 'EasyNegative, (worst quality:2), (low quality:2), (normal quality:2), lowres, ((monochrome)), ((grayscale)), skin spots, acnes, skin blemishes, age spot, extra fingers, fewer fingers, strange fingers, bad hand, signature, watermark, blurry, bad feet, bad leg',
-    tip: 'Best for portrait photography. Add EasyNegative embedding if available.',
+    cues: [
+      'captured as an unpolished portrait photograph with natural skin pores and directional light',
+      'rendered with candid portrait realism, fine skin texture, and soft natural falloff',
+      'shot as a natural portrait with authentic expression and subtle depth',
+    ],
+    negative: 'lowres, monochrome, grayscale, bad anatomy, extra fingers, missing fingers, blurry, bad feet, airbrushed skin, watermark, signature',
+    tip: 'Ideal for expressive close-ups and character portraits with natural skin detail.',
     strength: 92,
     speed: 88,
   },
   anything_v5: {
     name: 'Anything V5.0',
     badge: 'Anime',
-    badgeColor: 'bg-pink-500',
     accentColor: '#ec4899',
     clipSkip: 2,
     cfgRange: [7, 11] as [number, number],
     steps: [20, 30] as [number, number],
     sampler: 'DPM++ 2M Karras',
-    prefix: '(masterpiece:1.2), best quality, highres, (1girl:1.1), ultra-detailed, illustration, beautiful detailed eyes, beautiful detailed face',
-    negative: 'EasyNegative, (worst quality, low quality:1.4), bad anatomy, bad hands, missing fingers, extra digit, fewer digits, cropped, jpeg artifacts, signature, watermark, username, blurry, artist name, (bad proportions:1.2), out of frame',
-    tip: 'Anime/illustration focused. Use clip skip 2. Add style tags like (solo:1.2), (standing:1.1).',
+    cues: [
+      'illustrated in a detailed anime feature style with expressive eyes and layered background depth',
+      'drawn with crisp anime linework, rich background atmosphere, and expressive character staging',
+      'styled as an animated film frame with clean line art and depth',
+    ],
+    negative: 'lowres, bad anatomy, bad hands, missing fingers, extra digits, cropped, jpeg artifacts, blurry, bad proportions, watermark, signature, text',
+    tip: 'Best for anime scenes and storytelling frames with Clip Skip 2.',
     strength: 88,
     speed: 92,
   },
   absolute_cpu: {
     name: 'Absolute Reality CPU',
     badge: 'CPU',
-    badgeColor: 'bg-green-500',
     accentColor: '#22c55e',
     clipSkip: 2,
     cfgRange: [5, 8] as [number, number],
     steps: [20, 30] as [number, number],
     sampler: 'DPM++ 2M Karras',
-    prefix: '(RAW photo:1.2), (photorealistic:1.4), (hyperrealistic:1.3), (masterpiece:1.2), (best quality:1.2), 8k uhd, dslr, soft lighting',
-    negative: '(worst quality:2), (low quality:2), (normal quality:2), lowres, bad anatomy, bad hands, missing fingers, extra digit, fewer digits, blurry, deformed, mutated, ugly, watermark, signature, text',
-    tip: 'CPU version — slower but same quality. Reduce steps to 20 for speed.',
+    cues: [
+      'captured as a natural photograph with balanced exposure and crisp material detail',
+      'rendered with realistic textures and balanced highlights and shadows',
+      'photographed with clean natural exposure and authentic detail',
+    ],
+    negative: 'lowres, bad anatomy, bad hands, missing fingers, extra digits, blurry, deformed, watermark, signature, text',
+    tip: 'CPU inference mode — keep steps around 20–24 for quicker turns.',
     strength: 95,
     speed: 40,
   },
   yukimix: {
     name: 'CuteYukiMix',
     badge: 'Anime',
-    badgeColor: 'bg-pink-500',
     accentColor: '#f472b6',
     clipSkip: 2,
     cfgRange: [7, 10] as [number, number],
     steps: [20, 28] as [number, number],
     sampler: 'Euler a',
-    prefix: '(masterpiece:1.2), (best quality:1.1), (ultra-detailed:1.1), 1girl, cute, kawaii, anime style, vibrant colors, soft shading, expressive eyes, detailed hair',
-    negative: 'EasyNegative, (worst quality:2), (low quality:2), bad anatomy, bad hands, missing fingers, (ugly:1.3), (deformed:1.3), blurry, signature, watermark, lowres, monochrome',
-    tip: 'Cute anime aesthetic. Best for kawaii/chibi style. Add (chibi:1.2) for cute proportions.',
+    cues: [
+      'styled with soft cel-shaded anime coloring, expressive eyes, and gentle atmospheric light',
+      'illustrated with delicate shading, soft colors, and clear character focus',
+      'crafted as a soft anime scene with harmonious color balance',
+    ],
+    negative: 'lowres, bad anatomy, bad hands, missing fingers, deformed, blurry, monochrome, watermark, signature, text',
+    tip: 'Best for soft stylized anime scenes and gentle moods.',
     strength: 82,
     speed: 93,
   },
   chillout: {
     name: 'ChilloutMix',
     badge: 'Asian',
-    badgeColor: 'bg-yellow-500',
     accentColor: '#eab308',
     clipSkip: 2,
     cfgRange: [6, 9] as [number, number],
     steps: [25, 35] as [number, number],
     sampler: 'DPM++ 2M Karras',
-    prefix: '(8k, RAW photo, best quality, masterpiece:1.2), (realistic, photo-realistic:1.37), (beautiful detailed face:1.2), (detailed skin:1.1), natural lighting',
-    negative: 'EasyNegative, paintings, sketches, (worst quality:2), (low quality:2), (normal quality:2), lowres, ((monochrome)), ((grayscale)), skin spots, acnes, skin blemishes, age spot, extra fingers, fewer fingers, strange fingers, bad hand, signature, watermark, username, blurry, bad feet',
-    tip: 'Specialized for East Asian portraits. Works best with face + lighting details.',
+    cues: [
+      'photographed as a natural East Asian portrait with soft light and shallow depth',
+      'captured with natural skin tones, soft daylight, and clean background separation',
+      'shot as a lifelike portrait with soft natural illumination',
+    ],
+    negative: 'lowres, monochrome, grayscale, bad anatomy, bad hands, missing fingers, blurry, bad feet, watermark, signature, text',
+    tip: 'Best for natural East Asian portraits in soft or daylight conditions.',
     strength: 91,
     speed: 75,
   },
 };
-// ─── OPTIONS ──────────────────────────────────────────────────────────────────
-const SUBJECT_OPTIONS: Record<string, string> = {
-  'Woman Portrait': '(beautiful woman:1.2), (detailed face:1.3), (expressive eyes:1.2)',
-  'Man Portrait': '(handsome man:1.1), strong jawline, (detailed face:1.2)',
-  'Anime Girl': '(1girl:1.2), anime, (beautiful detailed eyes:1.3), long hair',
-  'Anime Boy': '(1boy:1.1), anime, handsome, detailed face',
-  'Group Shot': '(multiple people:1.1), group photo, natural poses',
-  'Animal / Pet': '(detailed fur:1.2), (realistic animal:1.2), natural habitat',
-  'Landscape': 'breathtaking landscape, (ultra-detailed scenery:1.2), natural lighting',
-  'Architecture': 'detailed architecture, (realistic building:1.2), professional photography',
-  'Food': '(food photography:1.3), (mouth-watering:1.2), professional lighting, detailed texture',
-  'Abstract': 'abstract art, (vivid colors:1.2), artistic composition, creative',
+
+// ─── SMART DEPENDENCY RULES ───────────────────────────────────────────────────
+const NON_HUMAN_SUBJECTS = new Set([
+  'Animal / Pet',
+  'Landscape',
+  'Architecture',
+  'Food',
+  'Abstract',
+]);
+
+const SUBJECT_RECOMMENDATIONS: Record<string, {
+  model?: ModelKey;
+  env: string;
+  lighting: string;
+  camera: string;
+  mood: string;
+  hair?: string;
+}> = {
+  'Woman Portrait': {
+    model: 'realisian',
+    env: 'Natural Outdoor',
+    lighting: 'Golden Hour',
+    camera: 'Portrait (85mm)',
+    mood: 'Warm & Cozy',
+    hair: 'Long Black',
+  },
+  'Man Portrait': {
+    model: 'absolute_qnn',
+    env: 'Urban Street',
+    lighting: 'Dramatic Side',
+    camera: 'Portrait (85mm)',
+    mood: 'Dark & Gritty',
+    hair: 'Short Brown',
+  },
+  'Anime Girl': {
+    model: 'anything_v5',
+    env: 'Japanese Street',
+    lighting: 'Soft Natural',
+    camera: 'Portrait (85mm)',
+    mood: 'Dreamy / Soft',
+    hair: 'Pink Anime',
+  },
+  'Anime Boy': {
+    model: 'anything_v5',
+    env: 'Urban Street',
+    lighting: 'Blue Hour',
+    camera: 'Street (35mm)',
+    mood: 'Cold & Lonely',
+    hair: 'Blue Anime',
+  },
+  'Group Shot': {
+    model: 'absolute_qnn',
+    env: 'Cafe / Indoor',
+    lighting: 'Soft Natural',
+    camera: 'Street (35mm)',
+    mood: 'Warm & Cozy',
+  },
+  'Animal / Pet': {
+    model: 'absolute_qnn',
+    env: 'Natural Outdoor',
+    lighting: 'Golden Hour',
+    camera: 'Telephoto (200mm)',
+    mood: 'Warm & Cozy',
+  },
+  'Landscape': {
+    model: 'hyperspire',
+    env: 'Mountains / Snow',
+    lighting: 'Golden Hour',
+    camera: 'Wide Cinematic',
+    mood: 'Epic / Heroic',
+  },
+  'Architecture': {
+    model: 'hyperspire',
+    env: 'Urban Street',
+    lighting: 'Blue Hour',
+    camera: 'Low Angle',
+    mood: 'Epic / Heroic',
+  },
+  'Food': {
+    model: 'absolute_qnn',
+    env: 'Cafe / Indoor',
+    lighting: 'Studio Softbox',
+    camera: 'Macro Detail',
+    mood: 'Warm & Cozy',
+  },
+  'Abstract': {
+    model: 'hyperspire',
+    env: 'Dark / Moody',
+    lighting: 'Neon / Cyberpunk',
+    camera: 'Macro Detail',
+    mood: 'Ethereal / Magical',
+  },
 };
-const AGE_OPTIONS: Record<string, string> = {
-  'Not Specified': '',
-  'Young Adult (20s)': '(young adult:1.1), 20s',
-  'Middle Aged': 'middle aged, 35-45 years old',
-  'Mature': 'mature appearance, 50s',
-  'Elderly': 'elderly, wise features, aged gracefully',
-  'Teen (AI Safe)': 'teenager, youthful, (school uniform:1.1)',
+
+const CLOTHING_TENSION_SYNC: Record<string, { lighting: string; mood: string; env?: string }> = {
+  'Fantasy Armor': { lighting: 'Dramatic Side', mood: 'Dark & Gritty', env: 'Dark / Moody' },
+  'Military Tactical': { lighting: 'Dramatic Side', mood: 'Dark & Gritty', env: 'Urban Street' },
 };
-const ETHNICITY_OPTIONS: Record<string, string> = {
-  'Not Specified': '',
-  'East Asian': '(East Asian features:1.2), Korean, Japanese',
-  'South Asian': 'South Asian features, Indian, Pakistani',
-  'Caucasian': 'Caucasian features, European',
-  'African': 'African features, dark skin, (beautiful dark complexion:1.1)',
-  'Latin': 'Latin features, warm skin tone',
-  'Middle Eastern': 'Middle Eastern features, warm complexion',
-  'Mixed': 'mixed ethnicity, diverse features',
+
+const LIGHTING_MOOD_SYNC: Record<string, string> = {
+  'Golden Hour': 'Warm & Cozy',
+  'Blue Hour': 'Cold & Lonely',
+  'Dramatic Side': 'Dark & Gritty',
+  'Neon / Cyberpunk': 'Dark & Gritty',
+  'Candlelight': 'Warm & Cozy',
+  'Soft Natural': 'Dreamy / Soft',
+  'Overcast / Soft': 'Cold & Lonely',
+  'Backlight / Rim': 'Ethereal / Magical',
 };
-const HAIR_OPTIONS: Record<string, string> = {
-  'Not Specified': '',
-  'Long Black': '(long black hair:1.2), silky hair',
-  'Short Brown': 'short brown hair, natural style',
-  'Blonde Wavy': '(wavy blonde hair:1.2), golden highlights',
-  'Red Curly': '(curly red hair:1.2), vibrant',
-  'White/Silver': '(silver white hair:1.2), elegant',
-  'Pink Anime': '(pink hair:1.3), anime style',
-  'Blue Anime': '(blue hair:1.2), anime style',
-  'Bun / Updo': 'hair bun, elegant updo style',
-  'Hijab': '(hijab:1.3), (headscarf:1.2), modest',
+
+// ─── RICH VARIANT OPTIONS ─────────────────────────────────────────────────────
+const SUBJECT_OPTIONS: Record<string, string[]> = {
+  'Woman Portrait': [
+    'a woman with expressive eyes and natural features',
+    'a woman captured in a candid portrait with expressive eyes',
+    'a woman framed cleanly with natural facial character',
+  ],
+  'Man Portrait': [
+    'a man with a defined jawline and natural features',
+    'a man captured in a grounded portrait with steady presence',
+    'a man framed with strong facial structure and natural texture',
+  ],
+  'Anime Girl': [
+    'an anime girl with expressive eyes and clean character design',
+    'an anime girl staged in an expressive narrative frame',
+    'an anime girl with vivid eyes and detailed hair movement',
+  ],
+  'Anime Boy': [
+    'an anime boy with sharp eyes and clean character staging',
+    'an anime boy framed in an atmospheric narrative shot',
+    'an anime boy with focused expression and crisp linework',
+  ],
+  'Group Shot': [
+    'a small group of people sharing a natural moment together',
+    'several companions interacting candidly in a shared scene',
+    'a small group gathered naturally with unposed expressions',
+  ],
+  'Animal / Pet': [
+    'a wild animal moving through its natural habitat with detailed fur',
+    'a creature in its natural environment with textured coat and alert posture',
+    'an animal captured in the wild with rich fur detail',
+  ],
+  'Landscape': [
+    'a sweeping natural landscape with layered ridges and atmospheric depth',
+    'an expansive terrain stretching toward distant peaks under open sky',
+    'a layered natural vista with depth from foreground to horizon',
+  ],
+  'Architecture': [
+    'an architectural structure with clean geometric lines and rich masonry',
+    'a striking building facade with crisp structural geometry and shadow play',
+    'an architectural space defined by strong lines and material texture',
+  ],
+  'Food': [
+    'an artisanal dish plated with fresh ingredients and rich texture',
+    'a close culinary presentation showing crisp textures and fresh detail',
+    'a freshly plated dish with natural surface sheen and detail',
+  ],
+  'Abstract': [
+    'an abstract composition of sculptural forms, light refraction, and depth',
+    'an abstract visual study of layered textures and shifting light',
+    'a sculptural abstract arrangement with rich contrast and form',
+  ],
 };
-const EXPRESSION_OPTIONS: Record<string, string> = {
-  'Not Specified': '',
-  'Neutral / Calm': 'neutral expression, calm, composed',
-  'Smiling': '(warm smile:1.2), happy, cheerful',
-  'Laughing': '(laughing:1.2), joyful expression',
-  'Serious': 'serious expression, determined look',
-  'Shy / Blushing': '(shy:1.1), slight blush, timid expression',
-  'Confident': 'confident expression, strong gaze',
-  'Sad / Emotional': 'melancholic expression, emotional, teary eyes',
-  'Surprised': 'surprised expression, wide eyes',
+
+const AGE_OPTIONS: Record<string, string[]> = {
+  'Not Specified': [],
+  'Young Adult (20s)': ['in her/his mid-20s', 'around twenty-five years old'],
+  'Middle Aged': ['in her/his late 30s', 'around late thirties'],
+  'Mature': ['in her/his early 50s', 'mature with seasoned presence'],
+  'Elderly': ['elderly with deeply characterful lines', 'aged with quiet wisdom and weathered lines'],
+  'Teen (AI Safe)': ['a youthful teenager', 'young and energetic'],
 };
-const CLOTHING_OPTIONS: Record<string, string> = {
-  'Not Specified': '',
-  'Casual Wear': 'casual outfit, jeans, t-shirt, everyday clothing',
-  'Formal Business': '(business suit:1.2), formal attire, professional',
-  'Traditional (Eastern)': '(traditional clothing:1.2), shalwar kameez, cultural dress',
-  'Kimono': '(kimono:1.3), traditional Japanese, elegant',
-  'School Uniform': '(school uniform:1.2), blazer, tie',
-  'Fantasy Armor': '(detailed armor:1.3), fantasy warrior, intricate design',
-  'Military Tactical': '(tactical gear:1.2), military uniform, realistic',
-  'Streetwear': 'streetwear fashion, hoodie, sneakers, urban style',
-  'Traditional Hijab': '(hijab:1.3), modest Islamic clothing, abaya',
+
+const ETHNICITY_OPTIONS: Record<string, string[]> = {
+  'Not Specified': [],
+  'East Asian': ['of East Asian heritage', 'with East Asian features'],
+  'South Asian': ['of South Asian heritage', 'with South Asian features'],
+  'Caucasian': ['of European heritage', 'with European features'],
+  'African': ['of African heritage with deep rich skin tone', 'with rich dark skin and African features'],
+  'Latin': ['of Latin heritage with warm skin tone', 'with warm Latin complexion'],
+  'Middle Eastern': ['of Middle Eastern heritage with warm complexion', 'with Middle Eastern features and warm skin'],
+  'Mixed': ['of mixed heritage', 'with blended heritage features'],
 };
-const ENVIRONMENT_OPTIONS: Record<string, string> = {
-  'Not Specified': '',
-  'Studio / Clean BG': 'studio background, clean backdrop, professional',
-  'Natural Outdoor': 'outdoor setting, nature, trees, natural environment',
-  'Urban Street': 'city street, urban environment, buildings',
-  'Cafe / Indoor': 'cozy cafe, indoor, warm lighting, bokeh background',
-  'Fantasy World': 'magical fantasy world, enchanted forest, mystical',
-  'Cyberpunk City': 'neon-lit cyberpunk city, rain, futuristic',
-  'Japanese Street': 'Japanese alley, lanterns, cherry blossoms, Tokyo vibes',
-  'Beach / Ocean': 'beach setting, ocean waves, golden hour, sand',
-  'Mountains / Snow': 'mountain landscape, snow, dramatic peaks',
-  'Dark / Moody': 'dark moody atmosphere, fog, mysterious',
+
+const HAIR_OPTIONS: Record<string, string[]> = {
+  'Not Specified': [],
+  'Long Black': ['long dark hair falling naturally past the shoulders', 'flowing black hair with natural movement'],
+  'Short Brown': ['short textured brown hair', 'cropped brown hair with natural volume'],
+  'Blonde Wavy': ['wavy blonde hair catching soft highlights', 'loose wavy blonde hair'],
+  'Red Curly': ['curly auburn-red hair with natural bounce', 'textured red curls'],
+  'White/Silver': ['silver-white hair with clean strands', 'sleek silver-white hair'],
+  'Pink Anime': ['styled pastel-pink anime hair', 'layered pink anime hair'],
+  'Blue Anime': ['layered cobalt-blue anime hair', 'swept blue anime hair'],
+  'Bun / Updo': ['hair gathered neatly into an updo', 'hair pulled back into a clean bun'],
+  'Hijab': ['wearing a neatly draped fabric hijab', 'wearing a soft flowing hijab'],
 };
-const LIGHTING_OPTIONS: Record<string, string> = {
-  'Not Specified': '',
-  'Soft Natural': '(soft natural lighting:1.2), golden hour, warm',
-  'Studio Softbox': '(studio lighting:1.2), softbox, professional, even lighting',
-  'Golden Hour': '(golden hour:1.3), warm sunset light, cinematic',
-  'Blue Hour': 'blue hour, cool tones, twilight, atmospheric',
-  'Dramatic Side': '(dramatic lighting:1.2), side lighting, chiaroscuro',
-  'Neon / Cyberpunk': '(neon lighting:1.3), colorful, cyberpunk vibes',
-  'Candlelight': 'candlelight, warm flickering light, intimate',
-  'Overcast / Soft': 'overcast sky, diffused lighting, soft shadows',
-  'Backlight / Rim': 'backlit, rim lighting, silhouette effect',
+
+const EXPRESSION_OPTIONS: Record<string, string[]> = {
+  'Not Specified': [],
+  'Neutral / Calm': ['holding a calm, composed expression', 'with a quiet, steady expression'],
+  'Smiling': ['with a warm, genuine smile', 'showing a soft, natural smile'],
+  'Laughing': ['caught mid-laugh with an open, lively expression', 'laughing naturally with bright energy'],
+  'Serious': ['with a focused, serious gaze', 'wearing a determined, serious expression'],
+  'Shy / Blushing': ['with a quiet, reserved expression', 'looking slightly away with a gentle expression'],
+  'Confident': ['with a confident, direct gaze', 'projecting quiet confidence and poise'],
+  'Sad / Emotional': ['with a reflective, melancholic expression', 'carrying a quiet, emotional look'],
+  'Surprised': ['with a sudden, surprised expression', 'with wide eyes and an expression of surprise'],
 };
-const CAMERA_OPTIONS: Record<string, string> = {
-  'Not Specified': '',
-  'Portrait (85mm)': '(85mm lens:1.2), f/1.4, shallow depth of field, portrait',
-  'Wide Cinematic': '(24mm lens:1.1), wide angle, cinematic',
-  'Macro Detail': '(macro photography:1.2), extreme detail, close-up',
-  'Telephoto (200mm)': '200mm telephoto, compressed perspective, sports',
-  'Street (35mm)': '35mm street photography, natural perspective',
-  'Fish-Eye': 'fisheye lens, 180 degree, distorted wide',
-  'Low Angle': 'low angle shot, worm eye view, dramatic',
-  'Birds Eye': 'birds eye view, top down, overhead shot',
-  'Close-Up Face': '(close up face:1.2), facial details, sharp eyes',
+
+const CLOTHING_OPTIONS: Record<string, string[]> = {
+  'Not Specified': [],
+  'Casual Wear': ['wearing a relaxed cotton shirt and tailored trousers', 'dressed in casual everyday cotton layers'],
+  'Formal Business': ['wearing a sharp tailored blazer and crisp shirt', 'dressed in structured formal business attire'],
+  'Traditional (Eastern)': ['wearing embroidered traditional shalwar kameez', 'dressed in classic South Asian shalwar kameez'],
+  'Kimono': ['wearing a woven traditional kimono with natural folds', 'dressed in a patterned kimono'],
+  'School Uniform': ['wearing a neat blazer and pleated uniform', 'dressed in a crisp school uniform'],
+  'Fantasy Armor': ['wearing scarred steel and weathered leather armor', 'clad in battle-worn medieval-fantasy armor'],
+  'Military Tactical': ['wearing matte tactical field gear and utility straps', 'equipped in realistic tactical field attire'],
+  'Streetwear': ['wearing a layered utility jacket and urban streetwear', 'dressed in modern streetwear with a light jacket'],
+  'Traditional Hijab': ['wearing a flowing modest abaya and matching hijab', 'dressed in a modest abaya with draped hijab'],
 };
-const MOOD_OPTIONS: Record<string, string> = {
-  'Not Specified': '',
-  'Dreamy / Soft': '(dreamy:1.2), soft pastel tones, hazy atmosphere, romantic',
-  'Dark & Gritty': '(gritty:1.2), dark tones, harsh shadows, raw',
-  'Warm & Cozy': 'warm tones, cozy atmosphere, inviting',
-  'Cold & Lonely': 'cold blue tones, lonely atmosphere, melancholic',
-  'Epic / Heroic': '(epic:1.2), heroic atmosphere, cinematic grandeur',
-  'Ethereal / Magical': '(ethereal:1.2), magical atmosphere, glowing, mystical',
-  'Vintage / Retro': 'vintage aesthetic, retro color grading, film look',
-  'Horror / Eerie': '(eerie:1.2), horror atmosphere, unsettling, dark',
+
+const ENVIRONMENT_OPTIONS: Record<string, string[]> = {
+  'Not Specified': [],
+  'Studio / Clean BG': ['against a clean, uncluttered dark-neutral studio backdrop', 'in a quiet studio space with a seamless dark background'],
+  'Natural Outdoor': ['amid tall trees, foliage, and natural outdoor depth', 'in an open natural setting with greenery and uneven terrain'],
+  'Urban Street': ['along a textured city street with buildings and depth', 'on an urban sidewalk lined with weathered buildings'],
+  'Cafe / Indoor': ['inside a warm, quiet cafe with wood accents and soft background blur', 'in a cozy interior cafe with subtle background depth'],
+  'Fantasy World': ['inside a misty ancient forest with moss-draped trunks', 'amid ancient woodland shrouded in low mist'],
+  'Cyberpunk City': ['on a rain-slicked night street beneath glowing signs', 'in a wet night district illuminated by neon signage'],
+  'Japanese Street': ['in a narrow evening lane lit by glowing lanterns', 'along a quiet evening street lined with warm lanterns'],
+  'Beach / Ocean': ['along a wind-swept shoreline where gentle waves meet sand', 'by the ocean surf under a wide coastal sky'],
+  'Mountains / Snow': ['among jagged snow-covered peaks in crisp mountain air', 'high in a rugged alpine pass with snow and stone'],
+  'Dark / Moody': ['inside a dimly lit stone chamber with drifting mist and deep shadow', 'within a moody, low-lit space with heavy shadow pockets'],
 };
-const QUALITY_BOOSTERS: Record<string, string> = {
-  absolute_qnn: '(sharp focus:1.2), (film grain:0.8), intricate details',
-  hyperspire: '(cinematic:1.2), (ultra sharp:1.2), professional',
-  realisian: '(skin pores:1.1), (subsurface scattering:1.1), natural',
-  anything_v5: '(detailed linework:1.2), (vibrant colors:1.1), illustration quality',
-  absolute_cpu: '(sharp focus:1.2), intricate details, high resolution',
-  yukimix: '(kawaii:1.1), (soft cel shading:1.2), clean lines',
-  chillout: '(detailed skin texture:1.1), (natural beauty:1.2), photorealistic face',
+
+const LIGHTING_OPTIONS: Record<string, string[]> = {
+  'Not Specified': [],
+  'Soft Natural': ['soft diffused daylight shaping gentle shadows', 'even, natural daylight with soft shadow falloff'],
+  'Studio Softbox': ['controlled softbox key light with clean highlights', 'balanced studio softbox illumination'],
+  'Golden Hour': ['low-angle golden hour sunlight casting long, warm shadows', 'warm late-afternoon sun raking across the scene'],
+  'Blue Hour': ['cool twilight blue-hour light settling over the frame', 'deep blue twilight illumination with soft ambient contrast'],
+  'Dramatic Side': ['hard directional side light carving deep shadows', 'strong side lighting creating high-contrast shadow planes'],
+  'Neon / Cyberpunk': ['vivid neon light reflecting off wet surfaces and edges', 'colored night lights casting crisp highlights and deep shadows'],
+  'Candlelight': ['warm flickering candlelight casting intimate, soft shadows', 'low warm flame light illuminating nearby surfaces'],
+  'Overcast / Soft': ['diffused overcast sky light with soft, even contrast', 'flat, gentle overcast daylight with minimal harshness'],
+  'Backlight / Rim': ['crisp rim light tracing edges against a darker background', 'strong backlight creating a clean edge glow'],
 };
+
+const CAMERA_OPTIONS: Record<string, string[]> = {
+  'Not Specified': [],
+  'Portrait (85mm)': ['85mm lens at f/1.8, medium close-up with shallow depth of field', '85mm portrait framing with soft background separation'],
+  'Wide Cinematic': ['24mm wide lens, sweeping cinematic frame with deep focus', '24mm wide-angle shot capturing broad spatial context'],
+  'Macro Detail': ['100mm macro perspective, tight close-up on fine surface texture', 'close macro framing highlighting minute textures'],
+  'Telephoto (200mm)': ['200mm telephoto lens compressing foreground and background', '200mm telephoto framing with tight background compression'],
+  'Street (35mm)': ['35mm documentary lens at eye level with natural perspective', '35mm candid framing with natural spatial depth'],
+  'Fish-Eye': ['wide curved perspective capturing the full surrounding space', 'expansive wide-angle view with natural curvature'],
+  'Low Angle': ['low camera angle looking upward for heightened presence', 'low-angle shot emphasizing height and scale'],
+  'Birds Eye': ['overhead top-down view showing clear layout and geometry', 'high overhead angle looking straight down'],
+  'Close-Up Face': ['tight close-up focused on the eyes and facial detail', 'intimate close-up framing the face with sharp eye focus'],
+};
+
+const MOOD_OPTIONS: Record<string, string[]> = {
+  'Not Specified': [],
+  'Dreamy / Soft': ['a calm, airy mood with soft tonal transitions', 'a gentle, unhurried mood with soft highlights'],
+  'Dark & Gritty': ['a gritty, grounded mood with heavy shadows and raw realism', 'a tense, raw mood with deep shadow contrast'],
+  'Warm & Cozy': ['a warm, inviting mood with rich golden tones', 'a close, comfortable mood with warm color balance'],
+  'Cold & Lonely': ['a quiet, solitary mood with cool muted tones', 'an isolated, contemplative mood in cool tones'],
+  'Epic / Heroic': ['a grand, sweeping sense of scale and drama', 'a bold, monumental atmosphere with high drama'],
+  'Ethereal / Magical': ['a quiet, otherworldly mood with subtle atmospheric glow', 'a hushed, atmospheric mood with soft light diffusion'],
+  'Vintage / Retro': ['a classic analog film mood with muted color tones', 'a nostalgic film-graded mood with warm-cool balance'],
+  'Horror / Eerie': ['an eerie, suspenseful mood in low-key shadow', 'an unsettling, quiet nocturnal mood'],
+};
+
 // ─── STYLE PRESETS ────────────────────────────────────────────────────────────
-const STYLE_PRESETS = [
+interface StylePreset {
+  name: string;
+  icon: string;
+  desc: string;
+  model: ModelKey;
+  subject: string;
+  ethnicity?: string;
+  hair?: string;
+  expression?: string;
+  clothing?: string;
+  env: string;
+  lighting: string;
+  camera: string;
+  mood: string;
+  extra?: string;
+}
+
+const STYLE_PRESETS: StylePreset[] = [
   {
     name: 'Cinematic Portrait',
     icon: '🎬',
-    desc: 'Hollywood-grade dramatic portrait',
+    desc: 'Dramatic side-lit portrait with 85mm depth',
+    model: 'realisian',
     subject: 'Woman Portrait',
     hair: 'Long Black',
     expression: 'Neutral / Calm',
+    clothing: 'Formal Business',
     lighting: 'Dramatic Side',
     camera: 'Portrait (85mm)',
     env: 'Studio / Clean BG',
     mood: 'Dark & Gritty',
-    extra: '(cinematic color grade:1.2), film look, anamorphic',
+    extra: 'subtle lens flare across the dark backdrop',
   },
   {
-    name: 'K-Drama Aesthetic',
+    name: 'K-Drama Daylight',
     icon: '🌸',
-    desc: 'Soft Korean drama visual style',
+    desc: 'Soft window-lit indoor aesthetic',
+    model: 'chillout',
     subject: 'Woman Portrait',
     ethnicity: 'East Asian',
     hair: 'Long Black',
     expression: 'Shy / Blushing',
     clothing: 'Casual Wear',
     lighting: 'Soft Natural',
+    camera: 'Portrait (85mm)',
     env: 'Cafe / Indoor',
     mood: 'Dreamy / Soft',
-    extra: '(Korean drama style:1.2), soft pastel tones, dreamy',
+    extra: 'morning light filtering through cafe glass',
   },
   {
-    name: 'Anime Waifu',
+    name: 'Anime Key Visual',
     icon: '🌺',
-    desc: 'Vibrant anime key visual style',
+    desc: 'Clean anime scene with painted depth',
+    model: 'anything_v5',
     subject: 'Anime Girl',
     hair: 'Pink Anime',
     expression: 'Smiling',
     clothing: 'School Uniform',
     lighting: 'Soft Natural',
-    env: 'Natural Outdoor',
+    camera: 'Street (35mm)',
+    env: 'Japanese Street',
     mood: 'Dreamy / Soft',
-    extra: '(anime key visual:1.3), vibrant, detailed eyes',
+    extra: 'petals drifting past parked bicycles',
   },
   {
     name: 'Dark Fantasy Warrior',
     icon: '⚔️',
-    desc: 'Epic battle-worn fantasy character',
+    desc: 'Battle-worn armor in dramatic rim light',
+    model: 'hyperspire',
     subject: 'Woman Portrait',
     hair: 'White/Silver',
     expression: 'Serious',
     clothing: 'Fantasy Armor',
     lighting: 'Dramatic Side',
+    camera: 'Low Angle',
     env: 'Dark / Moody',
-    mood: 'Epic / Heroic',
-    extra: '(epic fantasy:1.2), dramatic, battle-worn, detailed armor',
+    mood: 'Dark & Gritty',
+    extra: 'gripping a notched steel blade with ash in the air',
   },
   {
-    name: 'Street Photography',
+    name: 'Golden Hour Street',
     icon: '🌆',
-    desc: 'Candid authentic urban moment',
+    desc: 'Candid 35mm urban portrait in warm sun',
+    model: 'absolute_qnn',
     subject: 'Man Portrait',
+    hair: 'Short Brown',
+    expression: 'Confident',
     clothing: 'Streetwear',
     lighting: 'Golden Hour',
     env: 'Urban Street',
     camera: 'Street (35mm)',
     mood: 'Warm & Cozy',
-    extra: '(street photography:1.2), authentic, candid feeling',
+    extra: 'walking along a brick wall as late sun hits',
   },
   {
     name: 'Traditional Pakistani',
     icon: '🌙',
-    desc: 'Elegant cultural modest beauty',
+    desc: 'Modest South Asian portrait in soft light',
+    model: 'absolute_qnn',
     subject: 'Woman Portrait',
     ethnicity: 'South Asian',
     hair: 'Hijab',
+    expression: 'Smiling',
     clothing: 'Traditional Hijab',
     lighting: 'Soft Natural',
+    camera: 'Portrait (85mm)',
     env: 'Natural Outdoor',
     mood: 'Warm & Cozy',
-    extra: '(traditional beauty:1.2), cultural, elegant, modest',
+    extra: 'standing beside a sunlit courtyard garden',
   },
   {
-    name: 'Cyberpunk Neon',
+    name: 'Night City Rain',
     icon: '⚡',
-    desc: 'Futuristic rain-soaked neon city',
+    desc: 'Wet evening street with neon reflections',
+    model: 'hyperspire',
     subject: 'Woman Portrait',
-    hair: 'Blue Anime',
+    hair: 'Short Brown',
+    expression: 'Serious',
     clothing: 'Streetwear',
     lighting: 'Neon / Cyberpunk',
-    env: 'Cyberpunk City',
-    mood: 'Cold & Lonely',
-    extra: '(cyberpunk aesthetic:1.3), neon reflections, futuristic, rain',
+    camera: 'Street (35mm)',
+    env: 'Dark & Gritty',
+    mood: 'Dark & Gritty',
+    extra: 'rain glistening on shoulders and wet asphalt',
   },
   {
-    name: 'Nature Landscape',
+    name: 'Alpine Landscape',
     icon: '🏔️',
-    desc: 'National Geographic epic scenery',
+    desc: 'Wide mountain vista at golden sunrise',
+    model: 'hyperspire',
     subject: 'Landscape',
     lighting: 'Golden Hour',
     env: 'Mountains / Snow',
     camera: 'Wide Cinematic',
     mood: 'Epic / Heroic',
-    extra: '(breathtaking:1.2), (epic landscape:1.2), national geographic quality',
+    extra: 'low cloud bands below snow-dusted ridges',
   },
   {
-    name: 'Ethereal Goddess',
-    icon: '✨',
-    desc: 'Magical glowing mystical portrait',
-    subject: 'Woman Portrait',
-    hair: 'White/Silver',
-    expression: 'Neutral / Calm',
-    lighting: 'Backlight / Rim',
-    env: 'Fantasy World',
-    mood: 'Ethereal / Magical',
-    extra: '(glowing skin:1.2), ethereal, magical aura, goddess',
+    name: 'Wildlife Telephoto',
+    icon: '🐺',
+    desc: 'Crisp wildlife portrait in natural habitat',
+    model: 'absolute_qnn',
+    subject: 'Animal / Pet',
+    lighting: 'Golden Hour',
+    env: 'Natural Outdoor',
+    camera: 'Telephoto (200mm)',
+    mood: 'Warm & Cozy',
+    extra: 'pausing on rocky ground with sharp eye focus',
   },
   {
-    name: 'Vintage Film',
+    name: 'Vintage 35mm Film',
     icon: '📷',
-    desc: 'Classic retro film photography',
+    desc: 'Warm analog film portrait outdoors',
+    model: 'realisian',
     subject: 'Woman Portrait',
     hair: 'Blonde Wavy',
     expression: 'Smiling',
+    clothing: 'Casual Wear',
     lighting: 'Golden Hour',
     env: 'Natural Outdoor',
     camera: 'Street (35mm)',
     mood: 'Vintage / Retro',
-    extra: '(vintage film:1.2), grain, Kodak Portra 400, warm tones',
+    extra: 'soft analog highlight bloom and fine grain',
   },
   {
-    name: 'Food Portrait',
+    name: 'Culinary Macro',
     icon: '🍜',
-    desc: 'Mouth-watering culinary photography',
+    desc: 'Close-up food photography with soft light',
+    model: 'absolute_qnn',
     subject: 'Food',
     lighting: 'Studio Softbox',
     camera: 'Macro Detail',
+    env: 'Cafe / Indoor',
     mood: 'Warm & Cozy',
-    extra: '(food photography:1.4), steam, glistening, restaurant quality',
+    extra: 'faint steam rising above a stoneware bowl',
   },
   {
-    name: 'Chibi Kawaii',
-    icon: '🎀',
-    desc: 'Super cute chibi anime style',
-    subject: 'Anime Girl',
-    hair: 'Pink Anime',
-    expression: 'Smiling',
-    clothing: 'Casual Wear',
-    lighting: 'Soft Natural',
-    env: 'Natural Outdoor',
-    mood: 'Dreamy / Soft',
-    extra: '(chibi:1.3), (kawaii:1.2), oversized head, cute proportions',
+    name: 'Modern Architecture',
+    icon: '🏛️',
+    desc: 'Low-angle twilight architectural shot',
+    model: 'hyperspire',
+    subject: 'Architecture',
+    lighting: 'Blue Hour',
+    camera: 'Low Angle',
+    env: 'Urban Street',
+    mood: 'Epic / Heroic',
+    extra: 'warm lit windows against a deep twilight sky',
   },
 ];
+
 // ─── GUIDE DATA ───────────────────────────────────────────────────────────────
 const GUIDE_EN = [
   {
-    icon: '🧠',
-    title: 'How This Tool Works',
-    content: 'Built specifically for LocalDream on Snapdragon 8 Gen 2. Generates properly weighted SD 1.5 prompts for your 7 installed models. Each model has its own optimized prefix, negative prompt, and recommended CFG/Steps settings.',
+    icon: '🎬',
+    title: 'Dynamic Scene Construction',
+    content: 'Instead of locking your choices into one rigid sentence template, each generation varies phrasing and sentence order while keeping Subject, Environment, Lighting, Camera, and Mood aligned.',
   },
   {
-    icon: '⚖️',
-    title: 'Understanding Prompt Weights',
+    icon: '🔗',
+    title: 'Smart Dependency Rules',
     content: null,
     weights: [
-      { tag: '(term:1.4)', desc: 'Very strong emphasis — use sparingly' },
-      { tag: '(term:1.2)', desc: 'Moderate emphasis — most common' },
-      { tag: '(term:1.0)', desc: 'Normal weight — same as no brackets' },
-      { tag: '(term:0.8)', desc: 'De-emphasize — reduce influence' },
-      { tag: '((term))', desc: 'Legacy double bracket — equals ~1.1' },
-    ],
-    warning: '⚠️ Keep weights between 0.5–1.5. Beyond 1.5 causes distortion.',
-  },
-  {
-    icon: '🚀',
-    title: 'Pro Tips for Mobile NPU',
-    tips: [
-      'Keep prompts under 75 tokens for best NPU performance',
-      'Start at 512×512, then img2img at 0.8 denoise to upscale',
-      'Clip Skip should always be set to 2 for these models',
-      'QNN models (NPU) are much faster but slightly less flexible than CPU',
-      'Bad face? Add (detailed face:1.3), (symmetrical face:1.2)',
-      'Bad hands? Add (perfect hands:1.2), (detailed fingers:1.1)',
-      'Use DPM++ 2M Karras sampler for best quality/speed balance',
-      'Seed lock a good result before tweaking prompts further',
+      { tag: 'Non-Human Subjects', desc: 'Selecting Animal, Landscape, Architecture, Food, or Abstract disables human-only fields automatically' },
+      { tag: 'Armor / Tactical Gear', desc: 'Shifts lighting and mood toward gritty/dramatic contrast unless overridden manually' },
+      { tag: 'Variation Button', desc: 'Generates a fresh phrasing of your current scene without changing your dropdown selections' },
     ],
   },
 ];
+
 const GUIDE_UR = [
   {
-    icon: '🧠',
-    title: 'یہ ٹول کیسے کام کرتا ہے',
-    content: 'Snapdragon 8 Gen 2 پر LocalDream ایپ کے لیے خاص طور پر بنایا گیا۔ آپ کے 7 انسٹالڈ ماڈلز کے لیے صحیح weighted SD 1.5 پرامپٹس بناتا ہے۔ ہر ماڈل کا اپنا optimized prefix، negative prompt اور CFG/Steps ہیں۔',
+    icon: '🎬',
+    title: 'ڈائنامک سین کمپوزیشن',
+    content: 'ہر بار ایک ہی بندھا ٹکا جملہ بنانے کے بجائے، یہ ٹول منتخب شدہ Subject، ماحول، لائٹنگ، کیمرہ اور موڈ کو ہم آہنگ رکھتے ہوئے جملوں کی ترتیب اور انداز بدلتا ہے۔',
   },
   {
-    icon: '⚖️',
-    title: 'پرامپٹ ویٹس کو سمجھیں',
+    icon: '🔗',
+    title: 'اسمارٹ ڈیپینڈنسی رولز',
     content: null,
     weights: [
-      { tag: '(term:1.4)', desc: 'بہت زیادہ زور — کم استعمال کریں' },
-      { tag: '(term:1.2)', desc: 'درمیانہ زور — سب سے عام' },
-      { tag: '(term:1.0)', desc: 'معمول — بریکٹ کے بغیر جیسا' },
-      { tag: '(term:0.8)', desc: 'کم اہمیت دیں' },
-      { tag: '((term))', desc: 'پرانا طریقہ — تقریباً 1.1 کے برابر' },
-    ],
-    warning: '⚠️ ویٹ 0.5 سے 1.5 کے درمیان رکھیں۔ زیادہ سے تصویر خراب ہو سکتی ہے۔',
-  },
-  {
-    icon: '🚀',
-    title: 'موبائل NPU کے لیے پرو ٹپس',
-    tips: [
-      'بہترین NPU پرفارمنس کے لیے پرامپٹ 75 ٹوکن سے کم رکھیں',
-      '512×512 سے شروع کریں، پھر img2img میں 0.8 denoise سے upscale کریں',
-      'تمام ماڈلز کے لیے Clip Skip کو 2 پر رکھیں',
-      'QNN ماڈلز (NPU) تیز ہیں مگر CPU سے تھوڑے کم flexible ہیں',
-      'چہرہ غلط لگے تو (detailed face:1.3), (symmetrical face:1.2) شامل کریں',
-      'ہاتھ خراب ہوں تو (perfect hands:1.2), (detailed fingers:1.1) استعمال کریں',
-      'بہترین نتائج کے لیے DPM++ 2M Karras sampler استعمال کریں',
-      'اچھا نتیجہ ملے تو Seed lock کریں پھر پرامپٹ تبدیل کریں',
+      { tag: 'Non-Human Subjects', desc: 'Animal، Landscape، Architecture، Food یا Abstract چننے پر انسانی فیلڈز خود بند ہو جاتی ہیں' },
+      { tag: 'Armor / Tactical Gear', desc: 'لائٹنگ اور موڈ کو gritty/dramatic رخ دیتی ہے (جسے آپ بعد میں خود بدل سکتے ہیں)' },
+      { tag: 'Variation Button', desc: 'آپشنز تبدیل کیے بغیر موجودہ سین کا نیا، زیادہ قدرتی ڈرافٹ بناتا ہے' },
     ],
   },
 ];
-// ─── UTILITY ──────────────────────────────────────────────────────────────────
-function countTokens(text: string) {
-  return text.split(',').filter(t => t.trim().length > 0).length;
+
+// ─── HELPERS ──────────────────────────────────────────────────────────────────
+function pickVariant(list: string[], seedIndex: number): string {
+  if (!list || list.length === 0) return '';
+  return list[Math.abs(seedIndex) % list.length];
 }
+
+function capitalizeFirst(str: string): string {
+  const trimmed = str.trim();
+  if (!trimmed) return '';
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+}
+
+function ensurePeriod(str: string): string {
+  const trimmed = str.trim().replace(/,+$/, '');
+  if (!trimmed) return '';
+  return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+}
+
+function countUnits(text: string, style: PromptStyle): number {
+  if (!text.trim()) return 0;
+  return style === 'tags'
+    ? text.split(',').filter(t => t.trim().length > 0).length
+    : text.trim().split(/\s+/).length;
+}
+
 function uid() {
   return Math.random().toString(36).slice(2, 9);
 }
+
 // ─── SUB-COMPONENTS ───────────────────────────────────────────────────────────
 function StatBar({ value, color }: { value: number; color: string }) {
   return (
@@ -488,6 +692,7 @@ function StatBar({ value, color }: { value: number; color: string }) {
     </div>
   );
 }
+
 function Badge({ label, color }: { label: string; color: string }) {
   return (
     <span
@@ -498,25 +703,39 @@ function Badge({ label, color }: { label: string; color: string }) {
     </span>
   );
 }
+
 interface SelectFieldProps {
   label: string;
   icon?: React.ReactNode;
   value: string;
   onChange: (v: string) => void;
-  options: Record<string, string>;
+  options: Record<string, unknown>;
   accent?: string;
+  disabled?: boolean;
 }
-function SelectField({ label, icon, value, onChange, options, accent = '#c5a059' }: SelectFieldProps) {
+
+function SelectField({
+  label,
+  icon,
+  value,
+  onChange,
+  options,
+  accent = '#c5a059',
+  disabled = false,
+}: SelectFieldProps) {
   return (
-    <div className="space-y-1.5">
-      <label className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest opacity-70"
-        style={{ color: accent }}>
+    <div className={`space-y-1.5 transition-opacity ${disabled ? 'opacity-40 pointer-events-none' : ''}`}>
+      <label
+        className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest opacity-75"
+        style={{ color: accent }}
+      >
         {icon && <span className="w-3 h-3">{icon}</span>}
         {label}
       </label>
       <div className="relative">
         <select
           value={value}
+          disabled={disabled}
           onChange={e => onChange(e.target.value)}
           className="w-full rounded-lg px-3 py-2.5 text-[11px] font-medium outline-none cursor-pointer appearance-none pr-7 transition-all border"
           style={{
@@ -524,8 +743,6 @@ function SelectField({ label, icon, value, onChange, options, accent = '#c5a059'
             borderColor: 'rgba(197,160,89,0.2)',
             color: 'inherit',
           }}
-          onFocus={e => (e.currentTarget.style.borderColor = accent)}
-          onBlur={e => (e.currentTarget.style.borderColor = 'rgba(197,160,89,0.2)')}
         >
           {Object.keys(options).map(opt => (
             <option key={opt} value={opt} style={{ background: '#1a1a2e', color: '#e2e8f0' }}>
@@ -533,46 +750,56 @@ function SelectField({ label, icon, value, onChange, options, accent = '#c5a059'
             </option>
           ))}
         </select>
-        <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 pointer-events-none"
-          style={{ color: accent }} />
+        <ChevronDown
+          className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 pointer-events-none"
+          style={{ color: accent }}
+        />
       </div>
     </div>
   );
 }
+
 // ─── MAIN COMPONENT ───────────────────────────────────────────────────────────
 interface PromptGeneratorProps {
   onClose?: () => void;
   standalone?: boolean;
 }
+
 export default function PromptGenerator({ onClose, standalone = false }: PromptGeneratorProps) {
-  // ── Theme ──────────────────────────────────────────────────────────────────
   const [isDark, setIsDark] = useState(true);
   useEffect(() => {
     if (standalone) {
       document.documentElement.classList.toggle('dark', isDark);
     }
   }, [isDark, standalone]);
+
   // ── Core state ─────────────────────────────────────────────────────────────
-  const [selectedModel, setSelectedModel] = useState<ModelKey>('absolute_qnn');
+  const [selectedModel, setSelectedModel] = useState<ModelKey>('realisian');
+  const [promptStyle, setPromptStyle] = useState<PromptStyle>('cinematic');
+  const [autoSync, setAutoSync] = useState(true);
+  const [variationTick, setVariationTick] = useState(0);
+
   const [subject, setSubject] = useState('Woman Portrait');
-  const [age, setAge] = useState('Not Specified');
+  const [age, setAge] = useState('Young Adult (20s)');
   const [ethnicity, setEthnicity] = useState('Not Specified');
   const [hair, setHair] = useState('Long Black');
   const [expression, setExpression] = useState('Neutral / Calm');
-  const [clothing, setClothing] = useState('Not Specified');
-  const [environment, setEnvironment] = useState('Studio / Clean BG');
-  const [lighting, setLighting] = useState('Soft Natural');
+  const [clothing, setClothing] = useState('Casual Wear');
+  const [environment, setEnvironment] = useState('Natural Outdoor');
+  const [lighting, setLighting] = useState('Golden Hour');
   const [camera, setCamera] = useState('Portrait (85mm)');
-  const [mood, setMood] = useState('Not Specified');
-  const [extraTags, setExtraTags] = useState('');
+  const [mood, setMood] = useState('Warm & Cozy');
+  const [extraAction, setExtraAction] = useState('');
   const [customNegative, setCustomNegative] = useState('');
+
   // ── Output state ───────────────────────────────────────────────────────────
   const [positiveOutput, setPositiveOutput] = useState('');
   const [negativeOutput, setNegativeOutput] = useState('');
   const [copiedPos, setCopiedPos] = useState(false);
   const [copiedNeg, setCopiedNeg] = useState(false);
-  const [tokenCount, setTokenCount] = useState(0);
+  const [unitCount, setUnitCount] = useState(0);
   const [showNeg, setShowNeg] = useState(true);
+
   // ── UI state ───────────────────────────────────────────────────────────────
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'info' | 'warn' } | null>(null);
   const [showGuide, setShowGuide] = useState(false);
@@ -580,136 +807,374 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
   const [activeTab, setActiveTab] = useState<'build' | 'presets' | 'history'>('build');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
-  const [cfg, setCfg] = useState(7);
-  const [steps, setSteps] = useState(25);
+  const [cfg, setCfg] = useState(6);
+  const [steps, setSteps] = useState(24);
   const [showSettings, setShowSettings] = useState(false);
-  const [highlightTokens, setHighlightTokens] = useState(false);
   const [presetSearch, setPresetSearch] = useState('');
-  const [historyLabel, setHistoryLabel] = useState('');
+
   const model = MODELS[selectedModel];
-  const tokenWarning = tokenCount > 65;
-  const tokenDanger = tokenCount > 90;
-  // Sync CFG/Steps when model changes
+  const isHumanSubject = !NON_HUMAN_SUBJECTS.has(subject);
+
+  const showToast = useCallback((msg: string, type: 'success' | 'info' | 'warn' = 'success') => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 2400);
+  }, []);
+
   useEffect(() => {
     setCfg(Math.round((model.cfgRange[0] + model.cfgRange[1]) / 2));
     setSteps(Math.round((model.steps[0] + model.steps[1]) / 2));
-  }, [selectedModel]);
-  // ── Toast ──────────────────────────────────────────────────────────────────
-  const showToast = useCallback((msg: string, type: 'success' | 'info' | 'warn' = 'success') => {
-    setToast({ msg, type });
-    setTimeout(() => setToast(null), 2500);
-  }, []);
-  // ── Compile Prompt ─────────────────────────────────────────────────────────
-  const compilePrompt = useCallback(() => {
+  }, [selectedModel, model.cfgRange, model.steps]);
+
+  // ── Smart Dependent Handlers ───────────────────────────────────────────────
+  const handleModelChange = useCallback((nextModel: ModelKey) => {
+    setSelectedModel(nextModel);
+    if (!autoSync) return;
+
+    if ((nextModel === 'anything_v5' || nextModel === 'yukimix') && !subject.startsWith('Anime')) {
+      setSubject('Anime Girl');
+      setHair('Pink Anime');
+      setClothing('School Uniform');
+      setEnvironment('Japanese Street');
+      setLighting('Soft Natural');
+      setMood('Dreamy / Soft');
+      showToast('🔗 Synced scene for Anime model', 'info');
+    } else if (nextModel === 'chillout' && isHumanSubject) {
+      setEthnicity('East Asian');
+      setLighting('Soft Natural');
+      setCamera('Portrait (85mm)');
+      showToast('🔗 Synced East Asian portrait setup', 'info');
+    } else if ((nextModel === 'realisian' || nextModel === 'absolute_qnn') && subject.startsWith('Anime')) {
+      setSubject('Woman Portrait');
+      setHair('Long Black');
+      setClothing('Casual Wear');
+      setLighting('Golden Hour');
+      setMood('Warm & Cozy');
+      showToast('🔗 Synced realistic portrait setup', 'info');
+    }
+  }, [autoSync, subject, isHumanSubject, showToast]);
+
+  const handleSubjectChange = useCallback((nextSubject: string) => {
+    setSubject(nextSubject);
+    if (!autoSync) return;
+
+    const nonHuman = NON_HUMAN_SUBJECTS.has(nextSubject);
+    if (nonHuman) {
+      setAge('Not Specified');
+      setEthnicity('Not Specified');
+      setHair('Not Specified');
+      setExpression('Not Specified');
+      setClothing('Not Specified');
+    } else {
+      if (age === 'Not Specified') setAge('Young Adult (20s)');
+      if (expression === 'Not Specified') setExpression('Neutral / Calm');
+      if (clothing === 'Not Specified') setClothing('Casual Wear');
+    }
+
+    const rec = SUBJECT_RECOMMENDATIONS[nextSubject];
+    if (rec) {
+      if (rec.model) setSelectedModel(rec.model);
+      setEnvironment(rec.env);
+      setLighting(rec.lighting);
+      setCamera(rec.camera);
+      setMood(rec.mood);
+      if (!nonHuman && rec.hair) setHair(rec.hair);
+      if (nextSubject === 'Anime Girl' || nextSubject === 'Anime Boy') {
+        setEthnicity('Not Specified');
+      }
+      showToast(`🔗 Synced settings for ${nextSubject}`, 'info');
+    }
+  }, [autoSync, age, expression, clothing, showToast]);
+
+  const handleClothingChange = useCallback((nextClothing: string) => {
+    setClothing(nextClothing);
+    if (!autoSync) return;
+    const sync = CLOTHING_TENSION_SYNC[nextClothing];
+    if (sync) {
+      setLighting(sync.lighting);
+      setMood(sync.mood);
+      if (sync.env) setEnvironment(sync.env);
+      showToast(`🔗 Adjusted lighting & mood for ${nextClothing}`, 'info');
+    }
+  }, [autoSync, showToast]);
+
+  const handleLightingChange = useCallback((nextLighting: string) => {
+    setLighting(nextLighting);
+    if (!autoSync) return;
+    const matchedMood = LIGHTING_MOOD_SYNC[nextLighting];
+    if (matchedMood) {
+      setMood(matchedMood);
+    }
+  }, [autoSync]);
+
+  // ── Dynamic Prompt Generator ───────────────────────────────────────────────
+  const buildPromptWithSeed = useCallback((seed: number) => {
     const m = MODELS[selectedModel];
-    const parts: string[] = [];
-    parts.push(m.prefix);
-    if (SUBJECT_OPTIONS[subject]) parts.push(SUBJECT_OPTIONS[subject]);
-    if (AGE_OPTIONS[age]) parts.push(AGE_OPTIONS[age]);
-    if (ETHNICITY_OPTIONS[ethnicity]) parts.push(ETHNICITY_OPTIONS[ethnicity]);
-    if (HAIR_OPTIONS[hair]) parts.push(HAIR_OPTIONS[hair]);
-    if (EXPRESSION_OPTIONS[expression]) parts.push(EXPRESSION_OPTIONS[expression]);
-    if (CLOTHING_OPTIONS[clothing]) parts.push(CLOTHING_OPTIONS[clothing]);
-    if (ENVIRONMENT_OPTIONS[environment]) parts.push(ENVIRONMENT_OPTIONS[environment]);
-    if (LIGHTING_OPTIONS[lighting]) parts.push(LIGHTING_OPTIONS[lighting]);
-    if (CAMERA_OPTIONS[camera]) parts.push(CAMERA_OPTIONS[camera]);
-    if (MOOD_OPTIONS[mood]) parts.push(MOOD_OPTIONS[mood]);
-    parts.push(QUALITY_BOOSTERS[selectedModel]);
-    if (extraTags.trim()) parts.push(extraTags.trim());
-    const positive = parts.filter(Boolean).join(', ');
+    const subjPhrase = pickVariant(SUBJECT_OPTIONS[subject] || [], seed);
+    const agePhrase = isHumanSubject ? pickVariant(AGE_OPTIONS[age] || [], seed + 1) : '';
+    const ethPhrase = isHumanSubject ? pickVariant(ETHNICITY_OPTIONS[ethnicity] || [], seed + 2) : '';
+    const hairPhrase = isHumanSubject ? pickVariant(HAIR_OPTIONS[hair] || [], seed + 3) : '';
+    const exprPhrase = isHumanSubject ? pickVariant(EXPRESSION_OPTIONS[expression] || [], seed + 4) : '';
+    const clothPhrase = isHumanSubject ? pickVariant(CLOTHING_OPTIONS[clothing] || [], seed + 5) : '';
+    const envPhrase = pickVariant(ENVIRONMENT_OPTIONS[environment] || [], seed + 6);
+    const lightPhrase = pickVariant(LIGHTING_OPTIONS[lighting] || [], seed + 7);
+    const camPhrase = pickVariant(CAMERA_OPTIONS[camera] || [], seed + 8);
+    const moodPhrase = pickVariant(MOOD_OPTIONS[mood] || [], seed + 9);
+    const styleCue = pickVariant(m.cues, seed + 10);
+
+    const actionRaw = extraAction.trim();
+    const actionSentence = actionRaw
+      ? ensurePeriod(
+          /^(holding|carrying|walking|standing|sitting|looking|gazing|wearing|facing|leaning|moving)/i.test(actionRaw)
+            ? `Action detail: ${actionRaw}`
+            : capitalizeFirst(actionRaw)
+        )
+      : '';
+
+    let positive = '';
+
+    if (promptStyle === 'tags') {
+      const clauses = [
+        subjPhrase,
+        agePhrase,
+        ethPhrase,
+        hairPhrase,
+        exprPhrase,
+        clothPhrase,
+        envPhrase,
+        lightPhrase,
+        camPhrase,
+        moodPhrase,
+        actionRaw,
+        styleCue,
+      ].filter(Boolean);
+
+      const seen = new Set<string>();
+      positive = clauses
+        .filter(c => {
+          const k = c.toLowerCase();
+          if (seen.has(k)) return false;
+          seen.add(k);
+          return true;
+        })
+        .join(', ');
+    } else if (promptStyle === 'editorial') {
+      // Setting-led editorial composition
+      const lead = envPhrase
+        ? ensurePeriod(`In ${envPhrase.replace(/^(set |against |amid |along |within |on |in )/i, '')}`)
+        : '';
+      const subjectLine = ensurePeriod(
+        capitalizeFirst(
+          [subjPhrase, agePhrase, ethPhrase, hairPhrase, clothPhrase, exprPhrase].filter(Boolean).join(', ')
+        )
+      );
+      const lightMoodLine = ensurePeriod(
+        capitalizeFirst([lightPhrase, moodPhrase ? `with ${moodPhrase}` : ''].filter(Boolean).join(', '))
+      );
+      const camLine = ensurePeriod(capitalizeFirst(camPhrase));
+      const cueLine = ensurePeriod(capitalizeFirst(styleCue));
+
+      positive = [lead, subjectLine, actionSentence, lightMoodLine, camLine, cueLine]
+        .filter(Boolean)
+        .join(' ');
+    } else {
+      // Subject-led cinematic prose with varied sentence structure
+      const subjectBlock = ensurePeriod(
+        capitalizeFirst(
+          [subjPhrase, agePhrase, ethPhrase, hairPhrase, exprPhrase, clothPhrase]
+            .filter(Boolean)
+            .join(', ')
+        )
+      );
+      const envAndLight = ensurePeriod(
+        capitalizeFirst(
+          [envPhrase, lightPhrase ? `under ${lightPhrase}` : '']
+            .filter(Boolean)
+            .join(', ')
+        )
+      );
+      const moodAndCamera = ensurePeriod(
+        capitalizeFirst(
+          [moodPhrase ? `Sets ${moodPhrase}` : '', camPhrase]
+            .filter(Boolean)
+            .join(', ')
+        )
+      );
+      const cueLine = ensurePeriod(capitalizeFirst(styleCue));
+
+      const orderA = [subjectBlock, actionSentence, envAndLight, moodAndCamera, cueLine];
+      const orderB = [envAndLight, subjectBlock, actionSentence, moodAndCamera, cueLine];
+      positive = (seed % 2 === 0 ? orderA : orderB).filter(Boolean).join(' ');
+    }
+
     const negative = customNegative.trim()
       ? `${m.negative}, ${customNegative.trim()}`
       : m.negative;
+
+    return { positive, negative };
+  }, [
+    selectedModel,
+    subject,
+    isHumanSubject,
+    age,
+    ethnicity,
+    hair,
+    expression,
+    clothing,
+    environment,
+    lighting,
+    camera,
+    mood,
+    extraAction,
+    promptStyle,
+    customNegative,
+  ]);
+
+  const commitPrompt = useCallback((nextSeed: number, labelPrefix = 'Generated') => {
+    const { positive, negative } = buildPromptWithSeed(nextSeed);
+    const count = countUnits(positive, promptStyle);
     setPositiveOutput(positive);
     setNegativeOutput(negative);
-    const tc = countTokens(positive);
-    setTokenCount(tc);
-    // Add to history
-    const entry: HistoryEntry = {
-      id: uid(),
-      model: m.name,
-      positive,
-      negative,
-      tokens: tc,
-      timestamp: new Date(),
-    };
-    setHistory(prev => [entry, ...prev.slice(0, 19)]);
-    if (tc > 90) showToast(`⚠️ ${tc} tokens — very long prompt!`, 'warn');
-    else if (tc > 65) showToast(`✅ Prompt compiled (~${tc} tokens, getting long)`, 'info');
-    else showToast(`✅ Prompt compiled! (~${tc} tokens)`, 'success');
-  }, [selectedModel, subject, age, ethnicity, hair, expression, clothing, environment, lighting, camera, mood, extraTags, customNegative, showToast]);
-  // ── Randomize ──────────────────────────────────────────────────────────────
+    setUnitCount(count);
+
+    setHistory(prev => [
+      {
+        id: uid(),
+        model: MODELS[selectedModel].name,
+        positive,
+        negative,
+        tokens: count,
+        timestamp: new Date(),
+        style: promptStyle,
+      },
+      ...prev.slice(0, 19),
+    ]);
+
+    showToast(`✨ ${labelPrefix} (${count} ${promptStyle === 'tags' ? 'tags' : 'words'})`, 'success');
+  }, [buildPromptWithSeed, promptStyle, selectedModel, showToast]);
+
+  const handleGenerate = useCallback(() => {
+    const next = variationTick + 1;
+    setVariationTick(next);
+    commitPrompt(next, 'Prompt ready');
+  }, [variationTick, commitPrompt]);
+
+  const handleVariation = useCallback(() => {
+    const next = variationTick + 3;
+    setVariationTick(next);
+    commitPrompt(next, 'New phrasing generated');
+  }, [variationTick, commitPrompt]);
+
+  // ── Randomize & Reset & Presets ──────────────────────────────────────────
   const randomize = useCallback(() => {
-    const pick = (obj: Record<string, string>) => {
-      const keys = Object.keys(obj);
-      return keys[Math.floor(Math.random() * keys.length)];
-    };
-    const modelKeys = Object.keys(MODELS) as ModelKey[];
-    setSelectedModel(modelKeys[Math.floor(Math.random() * modelKeys.length)]);
-    setSubject(pick(SUBJECT_OPTIONS));
-    setAge(pick(AGE_OPTIONS));
-    setEthnicity(pick(ETHNICITY_OPTIONS));
-    setHair(pick(HAIR_OPTIONS));
-    setExpression(pick(EXPRESSION_OPTIONS));
-    setClothing(pick(CLOTHING_OPTIONS));
-    setEnvironment(pick(ENVIRONMENT_OPTIONS));
-    setLighting(pick(LIGHTING_OPTIONS));
-    setCamera(pick(CAMERA_OPTIONS));
-    setMood(pick(MOOD_OPTIONS));
-    showToast('🎲 Fully randomized!', 'info');
-  }, [showToast]);
-  // ── Reset ──────────────────────────────────────────────────────────────────
+    const pickKey = (keys: string[]) => keys[Math.floor(Math.random() * keys.length)];
+    const nextSubject = pickKey(Object.keys(SUBJECT_OPTIONS));
+    const nonHuman = NON_HUMAN_SUBJECTS.has(nextSubject);
+    const rec = SUBJECT_RECOMMENDATIONS[nextSubject];
+
+    setSubject(nextSubject);
+    if (rec?.model) setSelectedModel(rec.model);
+
+    if (nonHuman) {
+      setAge('Not Specified');
+      setEthnicity('Not Specified');
+      setHair('Not Specified');
+      setExpression('Not Specified');
+      setClothing('Not Specified');
+    } else {
+      const isAnime = nextSubject.startsWith('Anime');
+      setAge(pickKey(Object.keys(AGE_OPTIONS).filter(k => k !== 'Not Specified')));
+      setEthnicity(isAnime ? 'Not Specified' : pickKey(Object.keys(ETHNICITY_OPTIONS).filter(k => k !== 'Not Specified')));
+      setHair(
+        isAnime
+          ? pickKey(['Pink Anime', 'Blue Anime', 'Long Black', 'White/Silver'])
+          : pickKey(['Long Black', 'Short Brown', 'Blonde Wavy', 'Red Curly', 'Bun / Updo', 'Hijab'])
+      );
+      setExpression(pickKey(Object.keys(EXPRESSION_OPTIONS).filter(k => k !== 'Not Specified')));
+      const nextCloth = isAnime
+        ? pickKey(['School Uniform', 'Casual Wear', 'Fantasy Armor', 'Kimono'])
+        : pickKey(['Casual Wear', 'Formal Business', 'Traditional (Eastern)', 'Streetwear', 'Traditional Hijab']);
+      setClothing(nextCloth);
+
+      const tension = CLOTHING_TENSION_SYNC[nextCloth];
+      if (tension) {
+        setEnvironment(tension.env || rec?.env || 'Dark / Moody');
+        setLighting(tension.lighting);
+        setMood(tension.mood);
+        setCamera(rec?.camera || 'Portrait (85mm)');
+        setExtraAction('');
+        const nextTick = variationTick + 1;
+        setVariationTick(nextTick);
+        showToast(`🎲 Randomized ${nextSubject} scene`, 'info');
+        return;
+      }
+    }
+
+    const nextLight = rec?.lighting || pickKey(Object.keys(LIGHTING_OPTIONS).filter(k => k !== 'Not Specified'));
+    setEnvironment(rec?.env || pickKey(Object.keys(ENVIRONMENT_OPTIONS).filter(k => k !== 'Not Specified')));
+    setLighting(nextLight);
+    setCamera(rec?.camera || pickKey(Object.keys(CAMERA_OPTIONS).filter(k => k !== 'Not Specified')));
+    setMood(LIGHTING_MOOD_SYNC[nextLight] || rec?.mood || 'Warm & Cozy');
+    setExtraAction('');
+    setVariationTick(t => t + 1);
+    showToast(`🎲 Randomized ${nextSubject} scene`, 'info');
+  }, [variationTick, showToast]);
+
   const resetAll = useCallback(() => {
+    setSelectedModel('realisian');
     setSubject('Woman Portrait');
-    setAge('Not Specified');
+    setAge('Young Adult (20s)');
     setEthnicity('Not Specified');
-    setHair('Not Specified');
-    setExpression('Not Specified');
-    setClothing('Not Specified');
-    setEnvironment('Not Specified');
-    setLighting('Not Specified');
-    setCamera('Not Specified');
-    setMood('Not Specified');
-    setExtraTags('');
+    setHair('Long Black');
+    setExpression('Neutral / Calm');
+    setClothing('Casual Wear');
+    setEnvironment('Natural Outdoor');
+    setLighting('Golden Hour');
+    setCamera('Portrait (85mm)');
+    setMood('Warm & Cozy');
+    setExtraAction('');
     setCustomNegative('');
     setPositiveOutput('');
     setNegativeOutput('');
-    setTokenCount(0);
-    showToast('🔄 All fields reset', 'info');
+    setUnitCount(0);
+    setVariationTick(0);
+    showToast('🔄 Reset complete', 'info');
   }, [showToast]);
-  // ── Apply Preset ───────────────────────────────────────────────────────────
-  const applyPreset = useCallback((preset: typeof STYLE_PRESETS[0]) => {
-    if (preset.subject) setSubject(preset.subject);
-    if ((preset as any).ethnicity) setEthnicity((preset as any).ethnicity);
-    if (preset.hair) setHair(preset.hair);
-    if (preset.expression) setExpression(preset.expression);
-    if (preset.clothing) setClothing(preset.clothing);
-    if (preset.env) setEnvironment(preset.env);
-    if (preset.lighting) setLighting(preset.lighting);
-    if (preset.camera) setCamera(preset.camera);
-    if (preset.mood) setMood(preset.mood);
-    if (preset.extra) setExtraTags(preset.extra);
+
+  const applyPreset = useCallback((preset: StylePreset) => {
+    const nonHuman = NON_HUMAN_SUBJECTS.has(preset.subject);
+    setSelectedModel(preset.model);
+    setSubject(preset.subject);
+    setAge(nonHuman ? 'Not Specified' : 'Young Adult (20s)');
+    setEthnicity(nonHuman ? 'Not Specified' : (preset.ethnicity || 'Not Specified'));
+    setHair(nonHuman ? 'Not Specified' : (preset.hair || 'Not Specified'));
+    setExpression(nonHuman ? 'Not Specified' : (preset.expression || 'Not Specified'));
+    setClothing(nonHuman ? 'Not Specified' : (preset.clothing || 'Not Specified'));
+    setEnvironment(preset.env);
+    setLighting(preset.lighting);
+    setCamera(preset.camera);
+    setMood(preset.mood);
+    setExtraAction(preset.extra || '');
     setActiveTab('build');
-    showToast(`✨ "${preset.name}" applied!`, 'success');
+    showToast(`✨ Loaded "${preset.name}"`, 'success');
   }, [showToast]);
-  // ── Copy ───────────────────────────────────────────────────────────────────
+
   const copyPositive = useCallback(() => {
     navigator.clipboard.writeText(positiveOutput);
     setCopiedPos(true);
     setTimeout(() => setCopiedPos(false), 1800);
   }, [positiveOutput]);
+
   const copyNegative = useCallback(() => {
     navigator.clipboard.writeText(negativeOutput);
     setCopiedNeg(true);
     setTimeout(() => setCopiedNeg(false), 1800);
   }, [negativeOutput]);
-  // ── Download ───────────────────────────────────────────────────────────────
+
   const downloadPrompt = useCallback(() => {
     if (!positiveOutput) return;
     const content = [
-      `=== PROMPT MATRIX — ${model.name} ===`,
+      `=== PROMPT MATRIX — ${model.name} (${promptStyle}) ===`,
       `Generated: ${new Date().toLocaleString()}`,
-      `Tokens: ~${tokenCount}`,
       '',
       `[POSITIVE]`,
       positiveOutput,
@@ -718,11 +1183,7 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
       negativeOutput,
       '',
       `[SETTINGS]`,
-      `CFG Scale: ${cfg}`,
-      `Steps: ${steps}`,
-      `Clip Skip: ${model.clipSkip}`,
-      `Sampler: ${model.sampler}`,
-      `Resolution: 512×512`,
+      `CFG: ${cfg} | Steps: ${steps} | Clip Skip: ${model.clipSkip} | Sampler: ${model.sampler}`,
     ].join('\n');
     const blob = new Blob([content], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
@@ -731,74 +1192,34 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
     a.download = `prompt-matrix-${selectedModel}-${Date.now()}.txt`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast('📥 Prompt downloaded!', 'success');
-  }, [positiveOutput, negativeOutput, model, tokenCount, cfg, steps, selectedModel, showToast]);
-  // ── Restore from history ───────────────────────────────────────────────────
+    showToast('📥 Downloaded .txt', 'success');
+  }, [positiveOutput, negativeOutput, model, promptStyle, cfg, steps, selectedModel, showToast]);
+
   const restoreHistory = useCallback((entry: HistoryEntry) => {
     setPositiveOutput(entry.positive);
     setNegativeOutput(entry.negative);
-    setTokenCount(entry.tokens);
+    setUnitCount(entry.tokens);
+    setPromptStyle(entry.style);
     setActiveTab('build');
-    showToast('📜 History entry restored', 'info');
+    showToast('📜 Restored from history', 'info');
   }, [showToast]);
-  // ── Highlight tokens toggle ────────────────────────────────────────────────
-  function renderHighlighted(text: string) {
-    if (!highlightTokens) return <span>{text}</span>;
-    const parts = text.split(/,\s*/);
-    return (
-      <>
-        {parts.map((part, i) => {
-          const hasWeight = /\(\s*[^:]+:\d+\.?\d*\s*\)/.test(part);
-          const isDouble = /\(\([^)]+\)\)/.test(part);
-          return (
-            <span key={i}>
-              <span
-                className="rounded px-0.5 transition-colors"
-                style={{
-                  background: hasWeight
-                    ? 'rgba(197,160,89,0.2)'
-                    : isDouble
-                    ? 'rgba(139,92,246,0.2)'
-                    : 'transparent',
-                  color: hasWeight ? '#c5a059' : isDouble ? '#a78bfa' : 'inherit',
-                }}
-              >
-                {part}
-              </span>
-              {i < parts.length - 1 && <span className="opacity-40">, </span>}
-            </span>
-          );
-        })}
-      </>
-    );
-  }
+
   const filteredPresets = STYLE_PRESETS.filter(p =>
     p.name.toLowerCase().includes(presetSearch.toLowerCase()) ||
     p.desc.toLowerCase().includes(presetSearch.toLowerCase())
   );
+
   const guideData = guideLang === 'en' ? GUIDE_EN : GUIDE_UR;
-  // ── Toast color ────────────────────────────────────────────────────────────
-  const toastBg = toast?.type === 'warn'
-    ? 'bg-amber-500'
-    : toast?.type === 'info'
-    ? 'bg-blue-500'
-    : 'bg-[#c5a059]';
-  // ── Token color ────────────────────────────────────────────────────────────
-  const tokenColor = tokenDanger ? '#ef4444' : tokenWarning ? '#f59e0b' : '#22c55e';
-  // ── Wrapper classes (standalone vs modal) ──────────────────────────────────
+  const toastBg = toast?.type === 'warn' ? 'bg-amber-500' : toast?.type === 'info' ? 'bg-blue-500' : 'bg-[#c5a059]';
   const wrapperClass = standalone
     ? 'fixed inset-0 z-0 flex items-center justify-center p-2 sm:p-4'
     : 'fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 lg:p-6';
+
   return (
     <div className={wrapperClass} style={{ fontFamily: "'Inter', system-ui, sans-serif" }}>
-      {/* Backdrop */}
       {!standalone && (
-        <div
-          className="absolute inset-0 bg-black/75 backdrop-blur-md"
-          onClick={onClose}
-        />
+        <div className="absolute inset-0 bg-black/75 backdrop-blur-md" onClick={onClose} />
       )}
-      {/* Background for standalone */}
       {standalone && (
         <div
           className="absolute inset-0"
@@ -809,7 +1230,6 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
           }}
         />
       )}
-      {/* Toast */}
       {toast && (
         <div
           className={`fixed top-5 left-1/2 -translate-x-1/2 z-[300] ${toastBg} text-white text-xs font-bold px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-2 transition-all`}
@@ -819,6 +1239,7 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
           <span>{toast.msg}</span>
         </div>
       )}
+
       {/* ── MAIN PANEL ─────────────────────────────────────────────────────── */}
       <div
         className="relative w-full max-w-7xl rounded-2xl overflow-hidden flex flex-col"
@@ -842,7 +1263,6 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
             backdropFilter: 'blur(10px)',
           }}
         >
-          {/* Left: Logo */}
           <div className="flex items-center gap-3">
             <div
               className="p-2 rounded-xl flex items-center justify-center"
@@ -852,30 +1272,58 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2
-                  className="text-lg sm:text-xl font-black uppercase tracking-tight italic"
-                  style={{ color: '#c5a059' }}
-                >
+                <h2 className="text-lg sm:text-xl font-black uppercase tracking-tight italic" style={{ color: '#c5a059' }}>
                   Prompt Matrix
                 </h2>
                 <span
                   className="hidden sm:inline text-[9px] font-black px-2 py-0.5 rounded-full border"
                   style={{ borderColor: 'rgba(197,160,89,0.3)', color: '#c5a059' }}
                 >
-                  v2.0
+                  v2.3
                 </span>
               </div>
               <p
                 className="text-[9px] font-mono tracking-widest uppercase"
-                style={{ color: isDark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.4)' }}
+                style={{ color: isDark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.45)' }}
               >
-                LocalDream · SD 1.5 · 7 Models
+                Style: {promptStyle.toUpperCase()} · Auto-Sync {autoSync ? 'ON' : 'OFF'}
               </p>
             </div>
           </div>
-          {/* Right: Actions */}
+
           <div className="flex items-center gap-1.5 sm:gap-2">
-            {/* Sidebar toggle */}
+            <button
+              onClick={() => setAutoSync(p => !p)}
+              title="Auto-sync dependent fields"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-all hover:opacity-80"
+              style={{
+                background: autoSync ? 'rgba(34,197,94,0.14)' : 'rgba(255,255,255,0.04)',
+                borderColor: autoSync ? 'rgba(34,197,94,0.35)' : 'rgba(197,160,89,0.2)',
+                color: autoSync ? '#4ade80' : '#c5a059',
+              }}
+            >
+              <Link2 className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">Auto-Sync</span>
+            </button>
+
+            <button
+              onClick={() =>
+                setPromptStyle(s => (s === 'cinematic' ? 'editorial' : s === 'editorial' ? 'tags' : 'cinematic'))
+              }
+              title="Cycle prompt phrasing style: Cinematic -> Editorial -> Tags"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-all hover:opacity-80"
+              style={{
+                background: 'rgba(197,160,89,0.16)',
+                borderColor: 'rgba(197,160,89,0.35)',
+                color: '#c5a059',
+              }}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">
+                {promptStyle === 'cinematic' ? 'Cinematic' : promptStyle === 'editorial' ? 'Editorial' : 'Tags'}
+              </span>
+            </button>
+
             <button
               onClick={() => setSidebarOpen(p => !p)}
               title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
@@ -888,7 +1336,7 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
             >
               {sidebarOpen ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeftOpen className="w-4 h-4" />}
             </button>
-            {/* Randomize */}
+
             <button
               onClick={randomize}
               className="flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-all hover:opacity-80"
@@ -901,7 +1349,7 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
               <Shuffle className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Randomize</span>
             </button>
-            {/* Reset */}
+
             <button
               onClick={resetAll}
               className="flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-all hover:opacity-80"
@@ -914,7 +1362,7 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
               <RotateCcw className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Reset</span>
             </button>
-            {/* Guide */}
+
             <button
               onClick={() => setShowGuide(true)}
               className="flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-all hover:opacity-80"
@@ -927,7 +1375,7 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
               <BookOpen className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Guide</span>
             </button>
-            {/* Dark mode (standalone) */}
+
             {standalone && (
               <button
                 onClick={() => setIsDark(p => !p)}
@@ -941,7 +1389,7 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
                 {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </button>
             )}
-            {/* Close */}
+
             {onClose && !standalone && (
               <button
                 onClick={onClose}
@@ -953,9 +1401,9 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
             )}
           </div>
         </div>
+
         {/* ── BODY ─────────────────────────────────────────────────────────── */}
         <div className="flex-1 flex overflow-hidden">
-          {/* ── LEFT SIDEBAR: Model Selector ──────────────────────────────── */}
           {sidebarOpen && (
             <div
               className="hidden lg:flex flex-col w-64 shrink-0 border-r overflow-y-auto"
@@ -964,7 +1412,6 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
                 background: isDark ? 'rgba(0,0,0,0.2)' : 'rgba(255,255,255,0.3)',
               }}
             >
-              {/* Model list */}
               <div className="p-4 space-y-1.5">
                 <p
                   className="text-[9px] font-black uppercase tracking-widest mb-3 flex items-center gap-1.5"
@@ -978,19 +1425,13 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
                   return (
                     <button
                       key={key}
-                      onClick={() => setSelectedModel(key)}
+                      onClick={() => handleModelChange(key)}
                       className="w-full text-left px-3 py-3 rounded-xl border transition-all group"
                       style={{
                         borderColor: active ? m.accentColor : 'transparent',
                         background: active
                           ? `${m.accentColor}12`
                           : isDark ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.02)',
-                      }}
-                      onMouseEnter={e => {
-                        if (!active) e.currentTarget.style.borderColor = 'rgba(197,160,89,0.2)';
-                      }}
-                      onMouseLeave={e => {
-                        if (!active) e.currentTarget.style.borderColor = 'transparent';
                       }}
                     >
                       <div className="flex items-center justify-between mb-1.5">
@@ -1024,9 +1465,9 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
                   );
                 })}
               </div>
-              {/* Divider */}
+
               <div className="mx-4 border-t" style={{ borderColor: 'rgba(197,160,89,0.1)' }} />
-              {/* Model tip */}
+
               <div className="p-4 space-y-3">
                 <div
                   className="p-3 rounded-xl border space-y-2"
@@ -1036,7 +1477,7 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
                   }}
                 >
                   <div className="flex gap-1.5 items-start">
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: '#c5a059' }} />
+                    <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: '#c5a059' }} />
                     <p
                       className="text-[9px] leading-relaxed"
                       style={{ color: isDark ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.5)' }}
@@ -1045,7 +1486,7 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
                     </p>
                   </div>
                 </div>
-                {/* Settings */}
+
                 <button
                   onClick={() => setShowSettings(p => !p)}
                   className="w-full flex items-center justify-between px-3 py-2 rounded-xl border text-xs font-bold transition-all"
@@ -1064,6 +1505,7 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
                     style={{ transform: showSettings ? 'rotate(180deg)' : 'rotate(0deg)' }}
                   />
                 </button>
+
                 {showSettings && (
                   <div
                     className="p-3 rounded-xl border space-y-3"
@@ -1072,13 +1514,9 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
                       background: isDark ? 'rgba(0,0,0,0.2)' : 'rgba(255,255,255,0.4)',
                     }}
                   >
-                    {/* CFG */}
                     <div className="space-y-1.5">
                       <div className="flex justify-between">
-                        <label
-                          className="text-[9px] font-black uppercase tracking-wider"
-                          style={{ color: 'rgba(197,160,89,0.7)' }}
-                        >
+                        <label className="text-[9px] font-black uppercase tracking-wider" style={{ color: 'rgba(197,160,89,0.7)' }}>
                           CFG Scale
                         </label>
                         <span className="text-[9px] font-mono font-bold" style={{ color: '#c5a059' }}>
@@ -1091,23 +1529,14 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
                         max={20}
                         value={cfg}
                         onChange={e => setCfg(Number(e.target.value))}
-                        className="w-full accent-yellow-600 h-1"
+                        className="w-full h-1"
                         style={{ accentColor: '#c5a059' }}
                       />
-                      <div
-                        className="flex justify-between text-[8px]"
-                        style={{ color: 'rgba(255,255,255,0.3)' }}
-                      >
-                        <span>Recommended: {model.cfgRange[0]}–{model.cfgRange[1]}</span>
-                      </div>
                     </div>
-                    {/* Steps */}
+
                     <div className="space-y-1.5">
                       <div className="flex justify-between">
-                        <label
-                          className="text-[9px] font-black uppercase tracking-wider"
-                          style={{ color: 'rgba(197,160,89,0.7)' }}
-                        >
+                        <label className="text-[9px] font-black uppercase tracking-wider" style={{ color: 'rgba(197,160,89,0.7)' }}>
                           Steps
                         </label>
                         <span className="text-[9px] font-mono font-bold" style={{ color: '#c5a059' }}>
@@ -1123,14 +1552,8 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
                         className="w-full h-1"
                         style={{ accentColor: '#c5a059' }}
                       />
-                      <div
-                        className="flex justify-between text-[8px]"
-                        style={{ color: 'rgba(255,255,255,0.3)' }}
-                      >
-                        <span>Recommended: {model.steps[0]}–{model.steps[1]}</span>
-                      </div>
                     </div>
-                    {/* Info row */}
+
                     <div
                       className="text-[9px] font-mono space-y-0.5 pt-1 border-t"
                       style={{
@@ -1140,16 +1563,15 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
                     >
                       <p>Clip Skip: {model.clipSkip}</p>
                       <p>Sampler: {model.sampler}</p>
-                      <p>Resolution: 512×512</p>
                     </div>
                   </div>
                 )}
               </div>
             </div>
           )}
+
           {/* ── RIGHT: Builder / Presets / History ────────────────────────── */}
           <div className="flex-1 flex flex-col overflow-hidden">
-            {/* Tabs */}
             <div
               className="shrink-0 flex items-center gap-0 border-b px-4"
               style={{
@@ -1177,43 +1599,23 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
                   <span className="hidden sm:inline">{tab.label}</span>
                 </button>
               ))}
-              <div className="flex-1" />
-              {/* Highlight toggle */}
-              {positiveOutput && activeTab === 'build' && (
-                <button
-                  onClick={() => setHighlightTokens(p => !p)}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-[10px] font-bold transition-all mr-2"
-                  style={{
-                    color: highlightTokens ? '#c5a059' : isDark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.3)',
-                    background: highlightTokens ? 'rgba(197,160,89,0.1)' : 'transparent',
-                  }}
-                  title="Highlight weighted tokens"
-                >
-                  <Target className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Highlights</span>
-                </button>
-              )}
             </div>
-            {/* Tab Content */}
+
             <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
-              {/* ── PRESETS TAB ─────────────────────────────────────────── */}
               {activeTab === 'presets' && (
                 <div className="space-y-4">
-                  {/* Search */}
-                  <div className="relative">
-                    <input
-                      type="text"
-                      value={presetSearch}
-                      onChange={e => setPresetSearch(e.target.value)}
-                      placeholder="Search presets..."
-                      className="w-full px-4 py-2.5 rounded-xl border text-sm outline-none transition-all"
-                      style={{
-                        background: isDark ? 'rgba(0,0,0,0.3)' : 'rgba(255,255,255,0.6)',
-                        borderColor: 'rgba(197,160,89,0.2)',
-                        color: 'inherit',
-                      }}
-                    />
-                  </div>
+                  <input
+                    type="text"
+                    value={presetSearch}
+                    onChange={e => setPresetSearch(e.target.value)}
+                    placeholder="Search presets..."
+                    className="w-full px-4 py-2.5 rounded-xl border text-sm outline-none transition-all"
+                    style={{
+                      background: isDark ? 'rgba(0,0,0,0.3)' : 'rgba(255,255,255,0.6)',
+                      borderColor: 'rgba(197,160,89,0.2)',
+                      color: 'inherit',
+                    }}
+                  />
                   <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
                     {filteredPresets.map((preset, i) => (
                       <button
@@ -1223,14 +1625,6 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
                         style={{
                           borderColor: 'rgba(197,160,89,0.12)',
                           background: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.5)',
-                        }}
-                        onMouseEnter={e => {
-                          e.currentTarget.style.borderColor = '#c5a059';
-                          e.currentTarget.style.background = 'rgba(197,160,89,0.07)';
-                        }}
-                        onMouseLeave={e => {
-                          e.currentTarget.style.borderColor = 'rgba(197,160,89,0.12)';
-                          e.currentTarget.style.background = isDark ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.5)';
                         }}
                       >
                         <div className="text-2xl mb-2">{preset.icon}</div>
@@ -1246,37 +1640,22 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
                         >
                           {preset.desc}
                         </p>
-                        <div
-                          className="mt-2 flex items-center gap-1 text-[9px] font-bold"
-                          style={{ color: '#c5a059' }}
-                        >
+                        <div className="mt-2 flex items-center gap-1 text-[9px] font-bold" style={{ color: '#c5a059' }}>
                           <ArrowUpRight className="w-3 h-3" />
                           Apply
                         </div>
                       </button>
                     ))}
-                    {filteredPresets.length === 0 && (
-                      <div
-                        className="col-span-full text-center py-12 text-sm"
-                        style={{ color: 'rgba(255,255,255,0.3)' }}
-                      >
-                        No presets match &ldquo;{presetSearch}&rdquo;
-                      </div>
-                    )}
                   </div>
                 </div>
               )}
-              {/* ── HISTORY TAB ─────────────────────────────────────────── */}
+
               {activeTab === 'history' && (
                 <div className="space-y-3">
                   {history.length === 0 ? (
-                    <div
-                      className="text-center py-16"
-                      style={{ color: isDark ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.3)' }}
-                    >
+                    <div className="text-center py-16" style={{ color: isDark ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.3)' }}>
                       <History className="w-10 h-10 mx-auto mb-3 opacity-30" />
                       <p className="text-sm font-medium">No history yet</p>
-                      <p className="text-xs mt-1">Generate prompts to see them here</p>
                     </div>
                   ) : (
                     history.map(entry => (
@@ -1290,41 +1669,21 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
                       >
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
-                            <span
-                              className="text-[10px] font-bold"
-                              style={{ color: '#c5a059' }}
-                            >
+                            <span className="text-[10px] font-bold" style={{ color: '#c5a059' }}>
                               {entry.model}
                             </span>
-                            <span
-                              className="text-[9px] px-1.5 py-0.5 rounded-full font-mono"
-                              style={{
-                                color: tokenColor,
-                                background: `${tokenColor}18`,
-                              }}
-                            >
-                              ~{entry.tokens} tokens
+                            <span className="text-[9px] px-1.5 py-0.5 rounded-full font-mono bg-[#c5a059]/15 text-[#c5a059]">
+                              {entry.tokens} {entry.style === 'tags' ? 'tags' : 'words'}
                             </span>
                           </div>
-                          <div className="flex items-center gap-1.5">
-                            <span
-                              className="text-[9px]"
-                              style={{ color: isDark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.3)' }}
-                            >
-                              {entry.timestamp.toLocaleTimeString()}
-                            </span>
-                            <button
-                              onClick={() => restoreHistory(entry)}
-                              className="flex items-center gap-1 text-[9px] font-bold px-2 py-1 rounded-lg transition-all"
-                              style={{
-                                color: '#c5a059',
-                                background: 'rgba(197,160,89,0.1)',
-                              }}
-                            >
-                              <RotateCcw className="w-2.5 h-2.5" />
-                              Restore
-                            </button>
-                          </div>
+                          <button
+                            onClick={() => restoreHistory(entry)}
+                            className="flex items-center gap-1 text-[9px] font-bold px-2 py-1 rounded-lg transition-all"
+                            style={{ color: '#c5a059', background: 'rgba(197,160,89,0.1)' }}
+                          >
+                            <RotateCcw className="w-2.5 h-2.5" />
+                            Restore
+                          </button>
                         </div>
                         <p
                           className="text-[10px] font-mono leading-relaxed line-clamp-2"
@@ -1337,50 +1696,36 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
                   )}
                 </div>
               )}
-              {/* ── BUILD TAB ───────────────────────────────────────────── */}
+
               {activeTab === 'build' && (
                 <>
-                  {/* Mobile model selector */}
                   <div className="lg:hidden space-y-1.5">
                     <SelectField
                       label="Model"
                       icon={<Layers className="w-3 h-3" />}
                       value={selectedModel}
-                      onChange={v => setSelectedModel(v as ModelKey)}
-                      options={Object.fromEntries(
-                        Object.keys(MODELS).map(k => [k, MODELS[k as ModelKey].name])
-                      )}
+                      onChange={v => handleModelChange(v as ModelKey)}
+                      options={MODELS}
                     />
-                    <div
-                      className="p-2.5 rounded-lg border text-[9px] flex items-start gap-2"
-                      style={{
-                        borderColor: 'rgba(197,160,89,0.15)',
-                        background: 'rgba(197,160,89,0.04)',
-                        color: isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.4)',
-                      }}
-                    >
-                      <Info className="w-3 h-3 shrink-0 mt-0.5 text-yellow-500" />
-                      <span>{model.tip}</span>
-                    </div>
                   </div>
-                  {/* Section label */}
+
                   <div className="flex items-center gap-2">
                     <div className="h-px flex-1" style={{ background: 'rgba(197,160,89,0.12)' }} />
                     <span
                       className="text-[9px] font-black uppercase tracking-widest px-2"
                       style={{ color: 'rgba(197,160,89,0.5)' }}
                     >
-                      Subject & Character
+                      {isHumanSubject ? 'Subject & Character' : 'Subject (Character Fields Auto-Disabled)'}
                     </span>
                     <div className="h-px flex-1" style={{ background: 'rgba(197,160,89,0.12)' }} />
                   </div>
-                  {/* Grid: Character */}
+
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     <SelectField
                       label="Subject / Type"
                       icon={<Target className="w-3 h-3" />}
                       value={subject}
-                      onChange={setSubject}
+                      onChange={handleSubjectChange}
                       options={SUBJECT_OPTIONS}
                     />
                     <SelectField
@@ -1388,44 +1733,49 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
                       value={age}
                       onChange={setAge}
                       options={AGE_OPTIONS}
+                      disabled={!isHumanSubject}
                     />
                     <SelectField
                       label="Ethnicity / Look"
                       value={ethnicity}
                       onChange={setEthnicity}
                       options={ETHNICITY_OPTIONS}
+                      disabled={!isHumanSubject}
                     />
                     <SelectField
                       label="Hair Style"
                       value={hair}
                       onChange={setHair}
                       options={HAIR_OPTIONS}
+                      disabled={!isHumanSubject}
                     />
                     <SelectField
                       label="Expression"
                       value={expression}
                       onChange={setExpression}
                       options={EXPRESSION_OPTIONS}
+                      disabled={!isHumanSubject}
                     />
                     <SelectField
                       label="Clothing"
                       value={clothing}
-                      onChange={setClothing}
+                      onChange={handleClothingChange}
                       options={CLOTHING_OPTIONS}
+                      disabled={!isHumanSubject}
                     />
                   </div>
-                  {/* Section label */}
+
                   <div className="flex items-center gap-2">
                     <div className="h-px flex-1" style={{ background: 'rgba(197,160,89,0.12)' }} />
                     <span
                       className="text-[9px] font-black uppercase tracking-widest px-2"
                       style={{ color: 'rgba(197,160,89,0.5)' }}
                     >
-                      Scene & Atmosphere
+                      Scene, Camera & Atmosphere
                     </span>
                     <div className="h-px flex-1" style={{ background: 'rgba(197,160,89,0.12)' }} />
                   </div>
-                  {/* Grid: Scene */}
+
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     <SelectField
                       label="Environment"
@@ -1438,11 +1788,11 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
                       label="Lighting"
                       icon={<Sun className="w-3 h-3" />}
                       value={lighting}
-                      onChange={setLighting}
+                      onChange={handleLightingChange}
                       options={LIGHTING_OPTIONS}
                     />
                     <SelectField
-                      label="Camera / Angle"
+                      label="Camera / Lens"
                       icon={<Camera className="w-3 h-3" />}
                       value={camera}
                       onChange={setCamera}
@@ -1456,112 +1806,77 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
                       options={MOOD_OPTIONS}
                     />
                   </div>
-                  {/* Extra / Custom */}
+
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                      <label
-                        className="text-[9px] font-black uppercase tracking-widest block"
-                        style={{ color: 'rgba(197,160,89,0.7)' }}
-                      >
-                        Extra Tags (optional)
+                      <label className="text-[9px] font-black uppercase tracking-widest block" style={{ color: 'rgba(197,160,89,0.7)' }}>
+                        Action / Scene Beat (optional)
                       </label>
                       <input
                         type="text"
-                        value={extraTags}
-                        onChange={e => setExtraTags(e.target.value)}
-                        placeholder="e.g., (rain:1.2), wet hair, reflections..."
+                        value={extraAction}
+                        onChange={e => setExtraAction(e.target.value)}
+                        placeholder="e.g., holding a drawn blade, wind sweeping tall grass..."
                         className="w-full px-3 py-2.5 rounded-lg border text-[11px] outline-none transition-all"
                         style={{
                           background: isDark ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.6)',
                           borderColor: 'rgba(197,160,89,0.2)',
                           color: 'inherit',
                         }}
-                        onFocus={e => (e.currentTarget.style.borderColor = '#c5a059')}
-                        onBlur={e => (e.currentTarget.style.borderColor = 'rgba(197,160,89,0.2)')}
                       />
                     </div>
+
                     <div className="space-y-1.5">
-                      <label
-                        className="text-[9px] font-black uppercase tracking-widest block"
-                        style={{ color: 'rgba(239,68,68,0.7)' }}
-                      >
-                        Add to Negative (optional)
+                      <label className="text-[9px] font-black uppercase tracking-widest block" style={{ color: 'rgba(239,68,68,0.7)' }}>
+                        Exclude / Negative (optional)
                       </label>
                       <input
                         type="text"
                         value={customNegative}
                         onChange={e => setCustomNegative(e.target.value)}
-                        placeholder="e.g., glasses, beard, hat..."
+                        placeholder="e.g., glasses, hat, background crowd..."
                         className="w-full px-3 py-2.5 rounded-lg border text-[11px] outline-none transition-all"
                         style={{
                           background: isDark ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.6)',
                           borderColor: 'rgba(239,68,68,0.2)',
                           color: 'inherit',
                         }}
-                        onFocus={e => (e.currentTarget.style.borderColor = '#ef4444')}
-                        onBlur={e => (e.currentTarget.style.borderColor = 'rgba(239,68,68,0.2)')}
                       />
                     </div>
                   </div>
-                  {/* Generate Button */}
-                  <button
-                    onClick={compilePrompt}
-                    className="w-full py-4 rounded-2xl font-black text-sm uppercase tracking-[0.2em] transition-all active:scale-[0.98] flex items-center justify-center gap-2.5 relative overflow-hidden group"
-                    style={{
-                      background: 'linear-gradient(135deg, #c5a059 0%, #8a6a2a 100%)',
-                      boxShadow: '0 8px 32px rgba(197,160,89,0.3)',
-                      color: '#000',
-                    }}
-                  >
-                    <div
-                      className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                      style={{ background: 'linear-gradient(135deg, #d4b16a 0%, #c5a059 100%)' }}
-                    />
-                    <Sparkles className="w-4 h-4 relative z-10" />
-                    <span className="relative z-10">Generate Optimized Prompt</span>
-                  </button>
-                  {/* Output */}
+
+                  <div className="flex gap-2.5">
+                    <button
+                      onClick={handleGenerate}
+                      className="flex-1 py-4 rounded-2xl font-black text-xs sm:text-sm uppercase tracking-[0.18em] transition-all active:scale-[0.98] flex items-center justify-center gap-2.5"
+                      style={{
+                        background: 'linear-gradient(135deg, #c5a059 0%, #8a6a2a 100%)',
+                        boxShadow: '0 8px 32px rgba(197,160,89,0.3)',
+                        color: '#000',
+                      }}
+                    >
+                      <Sparkles className="w-4 h-4" />
+                      <span>Generate Prompt</span>
+                    </button>
+
+                    <button
+                      onClick={handleVariation}
+                      title="Generate a fresh phrasing variation without changing selections"
+                      className="px-4 py-4 rounded-2xl border font-bold text-xs uppercase tracking-wider transition-all active:scale-[0.98] flex items-center gap-2"
+                      style={{
+                        background: 'rgba(197,160,89,0.1)',
+                        borderColor: 'rgba(197,160,89,0.35)',
+                        color: '#c5a059',
+                      }}
+                    >
+                      <RefreshCw className="w-4 h-4" />
+                      <span className="hidden sm:inline">Variation</span>
+                    </button>
+                  </div>
+
                   {positiveOutput && (
                     <div className="space-y-3">
-                      {/* Warnings */}
-                      {(tokenWarning || tokenDanger) && (
-                        <div
-                          className="flex items-center gap-2 p-3 rounded-xl border"
-                          style={{
-                            borderColor: tokenDanger ? 'rgba(239,68,68,0.3)' : 'rgba(245,158,11,0.3)',
-                            background: tokenDanger ? 'rgba(239,68,68,0.05)' : 'rgba(245,158,11,0.05)',
-                          }}
-                        >
-                          <AlertCircle
-                            className="w-3.5 h-3.5 shrink-0"
-                            style={{ color: tokenDanger ? '#ef4444' : '#f59e0b' }}
-                          />
-                          <p
-                            className="text-[10px] font-medium"
-                            style={{ color: tokenDanger ? '#ef4444' : '#f59e0b' }}
-                          >
-                            {tokenDanger
-                              ? `⚠️ ~${tokenCount} tokens — very long! May cause quality issues on NPU.`
-                              : `⚠️ ~${tokenCount} tokens — getting long for mobile NPU. Consider trimming.`}
-                          </p>
-                        </div>
-                      )}
-                      {/* Section header */}
-                      <div className="flex items-center gap-3">
-                        <div className="h-px flex-1" style={{ background: 'rgba(197,160,89,0.12)' }} />
-                        <span
-                          className="text-[9px] font-black uppercase tracking-widest px-2 flex items-center gap-1.5"
-                          style={{ color: 'rgba(197,160,89,0.5)' }}
-                        >
-                          <Zap className="w-3 h-3" /> Output
-                        </span>
-                        <div className="h-px flex-1" style={{ background: 'rgba(197,160,89,0.12)' }} />
-                      </div>
-                      {/* Positive Prompt */}
-                      <div
-                        className="rounded-2xl border overflow-hidden"
-                        style={{ borderColor: 'rgba(197,160,89,0.2)' }}
-                      >
+                      <div className="rounded-2xl border overflow-hidden" style={{ borderColor: 'rgba(197,160,89,0.2)' }}>
                         <div
                           className="flex items-center justify-between px-4 py-2.5 border-b"
                           style={{
@@ -1571,24 +1886,17 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
                         >
                           <div className="flex items-center gap-2">
                             <span className="text-[9px] font-black uppercase tracking-widest" style={{ color: '#c5a059' }}>
-                              ✅ Positive Prompt
+                              ✅ Positive Prompt ({promptStyle})
                             </span>
-                            <span
-                              className="text-[8px] font-mono px-1.5 py-0.5 rounded-full"
-                              style={{ background: `${tokenColor}20`, color: tokenColor }}
-                            >
-                              ~{tokenCount} tokens
+                            <span className="text-[8px] font-mono px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">
+                              {unitCount} {promptStyle === 'tags' ? 'tags' : 'words'}
                             </span>
                           </div>
                           <div className="flex items-center gap-1.5">
                             <button
                               onClick={downloadPrompt}
                               className="flex items-center gap-1 text-[9px] font-bold px-2 py-1 rounded-lg border transition-all"
-                              style={{
-                                color: '#c5a059',
-                                borderColor: 'rgba(197,160,89,0.3)',
-                                background: 'rgba(197,160,89,0.05)',
-                              }}
+                              style={{ color: '#c5a059', borderColor: 'rgba(197,160,89,0.3)' }}
                               title="Download as .txt"
                             >
                               <Download className="w-2.5 h-2.5" />
@@ -1598,7 +1906,7 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
                               className="flex items-center gap-1 text-[9px] font-bold px-2.5 py-1 rounded-lg border transition-all"
                               style={copiedPos
                                 ? { background: '#22c55e', color: '#fff', borderColor: '#22c55e' }
-                                : { color: '#c5a059', borderColor: 'rgba(197,160,89,0.3)', background: 'rgba(197,160,89,0.05)' }
+                                : { color: '#c5a059', borderColor: 'rgba(197,160,89,0.3)' }
                               }
                             >
                               {copiedPos ? <><Check className="w-3 h-3" /> Copied!</> : <><Copy className="w-3 h-3" /> Copy</>}
@@ -1606,17 +1914,14 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
                           </div>
                         </div>
                         <div
-                          className="p-4 text-[11px] font-mono leading-relaxed max-h-32 overflow-y-auto select-all"
-                          style={{ color: isDark ? '#94a3b8' : '#374151' }}
+                          className="p-4 text-xs leading-relaxed max-h-36 overflow-y-auto select-all"
+                          style={{ color: isDark ? '#e2e8f0' : '#1f2937' }}
                         >
-                          {renderHighlighted(positiveOutput)}
+                          {positiveOutput}
                         </div>
                       </div>
-                      {/* Negative Prompt */}
-                      <div
-                        className="rounded-2xl border overflow-hidden"
-                        style={{ borderColor: 'rgba(239,68,68,0.2)' }}
-                      >
+
+                      <div className="rounded-2xl border overflow-hidden" style={{ borderColor: 'rgba(239,68,68,0.2)' }}>
                         <div
                           className="flex items-center justify-between px-4 py-2.5 border-b"
                           style={{
@@ -1640,7 +1945,7 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
                               className="flex items-center gap-1 text-[9px] font-bold px-2.5 py-1 rounded-lg border transition-all"
                               style={copiedNeg
                                 ? { background: '#22c55e', color: '#fff', borderColor: '#22c55e' }
-                                : { color: '#ef4444', borderColor: 'rgba(239,68,68,0.3)', background: 'rgba(239,68,68,0.05)' }
+                                : { color: '#ef4444', borderColor: 'rgba(239,68,68,0.3)' }
                               }
                             >
                               {copiedNeg ? <><Check className="w-3 h-3" /> Copied!</> : <><Copy className="w-3 h-3" /> Copy</>}
@@ -1650,23 +1955,20 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
                         {showNeg && (
                           <div
                             className="p-4 text-[11px] font-mono leading-relaxed max-h-24 overflow-y-auto select-all"
-                            style={{ color: isDark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.35)' }}
+                            style={{ color: isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.45)' }}
                           >
                             {negativeOutput}
                           </div>
                         )}
                       </div>
-                      {/* Settings summary */}
-                      <div
-                        className="flex flex-wrap gap-2 text-[9px] font-mono"
-                        style={{ color: isDark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.4)' }}
-                      >
+
+                      <div className="flex flex-wrap gap-2 text-[9px] font-mono" style={{ color: isDark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.45)' }}>
                         {[
+                          `Model: ${model.name}`,
                           `CFG: ${cfg}`,
                           `Steps: ${steps}`,
                           `Clip Skip: ${model.clipSkip}`,
                           `Sampler: ${model.sampler}`,
-                          `Res: 512×512`,
                         ].map((s, i) => (
                           <span
                             key={i}
@@ -1684,6 +1986,7 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
             </div>
           </div>
         </div>
+
         {/* ── GUIDE OVERLAY ────────────────────────────────────────────────── */}
         {showGuide && (
           <div
@@ -1694,7 +1997,6 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
                 : 'linear-gradient(135deg, #f8faf6 0%, #f0f7ee 100%)',
             }}
           >
-            {/* Guide header */}
             <div
               className="shrink-0 flex items-center justify-between px-6 py-4 border-b"
               style={{
@@ -1704,22 +2006,12 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
             >
               <div className="flex items-center gap-3">
                 <BookOpen className="w-5 h-5" style={{ color: '#c5a059' }} />
-                <h3
-                  className="text-lg font-black uppercase tracking-tight"
-                  style={{ color: '#c5a059' }}
-                >
-                  LocalDream Prompt Guide
+                <h3 className="text-lg font-black uppercase tracking-tight" style={{ color: '#c5a059' }}>
+                  Prompt Matrix Guide
                 </h3>
               </div>
               <div className="flex items-center gap-3">
-                {/* Lang switcher */}
-                <div
-                  className="flex p-1 rounded-xl border"
-                  style={{
-                    borderColor: 'rgba(197,160,89,0.2)',
-                    background: isDark ? 'rgba(0,0,0,0.3)' : 'rgba(255,255,255,0.5)',
-                  }}
-                >
+                <div className="flex p-1 rounded-xl border" style={{ borderColor: 'rgba(197,160,89,0.2)' }}>
                   {(['en', 'ur'] as const).map(lang => (
                     <button
                       key={lang}
@@ -1743,155 +2035,38 @@ export default function PromptGenerator({ onClose, standalone = false }: PromptG
                 </button>
               </div>
             </div>
-            {/* Guide body */}
-            <div
-              className="flex-1 overflow-y-auto"
-              dir={guideLang === 'ur' ? 'rtl' : 'ltr'}
-            >
+
+            <div className="flex-1 overflow-y-auto" dir={guideLang === 'ur' ? 'rtl' : 'ltr'}>
               <div className="max-w-3xl mx-auto px-6 py-8 space-y-8">
-                {/* Section: guide content */}
                 {guideData.map((section, si) => (
                   <section key={si} className="space-y-4">
-                    <h4
-                      className="text-base font-black flex items-center gap-2"
-                      style={{ color: '#c5a059' }}
-                    >
+                    <h4 className="text-base font-black flex items-center gap-2" style={{ color: '#c5a059' }}>
                       <span className="text-xl">{section.icon}</span>
                       {section.title}
                     </h4>
                     {section.content && (
-                      <p
-                        className="text-sm leading-relaxed"
-                        style={{ color: isDark ? '#94a3b8' : '#4b5563' }}
-                      >
+                      <p className="text-sm leading-relaxed" style={{ color: isDark ? '#94a3b8' : '#4b5563' }}>
                         {section.content}
                       </p>
                     )}
-                    {(section as any).weights && (
-                      <div
-                        className="rounded-xl border overflow-hidden"
-                        style={{ borderColor: 'rgba(197,160,89,0.2)' }}
-                      >
+                    {section.weights && (
+                      <div className="rounded-xl border overflow-hidden" style={{ borderColor: 'rgba(197,160,89,0.2)' }}>
                         <div className="divide-y" style={{ borderColor: 'rgba(197,160,89,0.1)' }}>
-                          {(section as any).weights.map((w: { tag: string; desc: string }, i: number) => (
-                            <div
-                              key={i}
-                              className="flex items-center gap-4 px-4 py-3"
-                              style={{ background: i % 2 === 0 ? 'rgba(197,160,89,0.03)' : 'transparent' }}
-                            >
-                              <code
-                                className="text-xs font-mono font-bold shrink-0"
-                                style={{ color: '#c5a059' }}
-                              >
+                          {section.weights.map((w, i) => (
+                            <div key={i} className="flex items-center gap-4 px-4 py-3">
+                              <code className="text-xs font-mono font-bold shrink-0" style={{ color: '#c5a059' }}>
                                 {w.tag}
                               </code>
-                              <span
-                                className="text-xs"
-                                style={{ color: isDark ? '#94a3b8' : '#4b5563' }}
-                              >
+                              <span className="text-xs" style={{ color: isDark ? '#94a3b8' : '#4b5563' }}>
                                 {w.desc}
                               </span>
                             </div>
                           ))}
                         </div>
-                        {(section as any).warning && (
-                          <div
-                            className="px-4 py-3 flex items-center gap-2 border-t"
-                            style={{
-                              borderColor: 'rgba(245,158,11,0.2)',
-                              background: 'rgba(245,158,11,0.05)',
-                            }}
-                          >
-                            <AlertCircle className="w-4 h-4 shrink-0 text-amber-400" />
-                            <span className="text-xs text-amber-400">{(section as any).warning}</span>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                    {(section as any).tips && (
-                      <div className="space-y-2.5">
-                        {(section as any).tips.map((tip: string, i: number) => (
-                          <div key={i} className="flex items-start gap-3">
-                            <div
-                              className="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-black shrink-0 mt-0.5"
-                              style={{ background: '#c5a059', color: '#000' }}
-                            >
-                              {i + 1}
-                            </div>
-                            <p
-                              className="text-sm"
-                              style={{ color: isDark ? '#94a3b8' : '#4b5563' }}
-                            >
-                              {tip}
-                            </p>
-                          </div>
-                        ))}
                       </div>
                     )}
                   </section>
                 ))}
-                {/* Per-model table */}
-                <section className="space-y-4">
-                  <h4
-                    className="text-base font-black flex items-center gap-2"
-                    style={{ color: '#c5a059' }}
-                  >
-                    <span className="text-xl">📊</span>
-                    {guideLang === 'en' ? 'All Models At a Glance' : 'تمام ماڈلز ایک نظر میں'}
-                  </h4>
-                  <div
-                    className="rounded-xl border overflow-hidden"
-                    style={{ borderColor: 'rgba(197,160,89,0.2)' }}
-                  >
-                    <div
-                      className="grid grid-cols-4 gap-0 px-4 py-2 text-[9px] font-black uppercase tracking-wider border-b"
-                      style={{
-                        color: '#c5a059',
-                        borderColor: 'rgba(197,160,89,0.2)',
-                        background: 'rgba(197,160,89,0.08)',
-                      }}
-                    >
-                      <span>Model</span>
-                      <span>CFG</span>
-                      <span>Steps</span>
-                      <span>Type</span>
-                    </div>
-                    {(Object.keys(MODELS) as ModelKey[]).map((key, i) => {
-                      const m = MODELS[key];
-                      return (
-                        <div
-                          key={key}
-                          className="grid grid-cols-4 gap-0 px-4 py-3 text-xs border-b last:border-b-0"
-                          style={{
-                            borderColor: 'rgba(197,160,89,0.08)',
-                            background: i % 2 === 0 ? 'rgba(197,160,89,0.02)' : 'transparent',
-                          }}
-                        >
-                          <span
-                            className="font-bold text-[10px]"
-                            style={{ color: m.accentColor }}
-                          >
-                            {m.name}
-                          </span>
-                          <span
-                            className="text-[10px]"
-                            style={{ color: isDark ? '#94a3b8' : '#4b5563' }}
-                          >
-                            {m.cfgRange[0]}–{m.cfgRange[1]}
-                          </span>
-                          <span
-                            className="text-[10px]"
-                            style={{ color: isDark ? '#94a3b8' : '#4b5563' }}
-                          >
-                            {m.steps[0]}–{m.steps[1]}
-                          </span>
-                          <Badge label={m.badge} color={m.accentColor} />
-                        </div>
-                      );
-                    })}
-                  </div>
-                </section>
-                <div className="h-8" />
               </div>
             </div>
           </div>

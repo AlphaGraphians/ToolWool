@@ -45,20 +45,19 @@ const TOOL_TRANS: Record<string, { name: keyof Translations; desc: keyof Transla
 /* ─── Tool Data (internal — raw cat key used for filtering only) */
 const TOOLS = [
   { id: 'bg-remover',        cat: 'Image', icon: Eraser        },
-  { id: 'beat-sync',         cat: 'Video', icon: VideoIcon      },
-  { id: 'word-counter',      cat: 'Text',  icon: Type           },
-  { id: 'image-resize',      cat: 'Image', icon: ImageIcon      },
-  { id: 'image-upscale',     cat: 'Image', icon: Sparkles       },
-  { id: 'json-format',       cat: 'Code',  icon: Code2          },
-  { id: 'pdf-merge',         cat: 'PDF',   icon: FileText       },
-  { id: 'unit-convert',      cat: 'Unit',  icon: Ruler          },
-  { id: 'random-gen',        cat: 'Others',icon: Shuffle        },
+  { id: 'beat-sync',         cat: 'Video', icon: VideoIcon     },
+  { id: 'word-counter',      cat: 'Text',  icon: Type          },
+  { id: 'image-resize',      cat: 'Image', icon: ImageIcon     },
+  { id: 'image-upscale',     cat: 'Image', icon: Sparkles      },
+  { id: 'json-format',       cat: 'Code',  icon: Code2         },
+  { id: 'pdf-merge',         cat: 'PDF',   icon: FileText      },
+  { id: 'unit-convert',      cat: 'Unit',  icon: Ruler         },
+  { id: 'random-gen',        cat: 'Others',icon: Shuffle       },
   { id: 'excel-engine',      cat: 'Code',  icon: FileSpreadsheet},
-  { id: 'prompt-matrix',     cat: 'Image', icon: Sparkles       },
-  { id: 'doc-integrity',     cat: 'Text',  icon: FileSearch     },
-  { id: 'audio-transcriber', cat: 'Audio', icon: Music          },
-];
-const CAT_COLORS: Record<string, string> = {
+  { id: 'prompt-matrix',     cat: 'Image', icon: Sparkles      },
+  { id: 'doc-integrity',     cat: 'Text',  icon: FileSearch    },
+  { id: 'audio-transcriber', cat: 'Audio', icon: Music         },
+];const CAT_COLORS: Record<string, string> = {
   Text:   '#2d5a27',
   Image:  '#4a8a42',
   Audio:  '#eab308',
