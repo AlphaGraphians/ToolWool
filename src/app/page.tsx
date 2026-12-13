@@ -3,11 +3,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   Search, Moon, Sun, Command, X,
   Type, ImageIcon, Code2, FileText, Ruler, Shuffle,
-  ArrowRight, Eraser, FileSpreadsheet, Music, Sparkles, FileSearch, Video as VideoIcon
+  ArrowRight, Eraser, FileSpreadsheet, Music, Sparkles, FileSearch, Video as VideoIcon, FlaskConical
 } from 'lucide-react';
 import { Sidebar } from '@/components/Sidebar';
 import { WordCounter } from '@/components/WordCounter';
 import { ImageResizer } from '@/components/ImageResizer';
+import PocketAlchemist from '@/components/PocketAlchemist';
 import { AiUpscaler } from '@/components/AiUpscaler';
 import { JsonFormatter } from '@/components/JsonFormatter';
 import { UnitConverter } from '@/components/UnitConverter';
@@ -22,16 +23,19 @@ import { LanguageDropdown } from '@/components/LanguageDropdown';
 import { useLanguage } from '@/context/LanguageContext';
 import type { Translations } from '@/context/LanguageContext';
 import dynamic from 'next/dynamic';
+
 const AudioTranscriber = dynamic(
   () => import('@/components/AudioTranscriber'),
   { ssr: false }
 );
+
 /* ─── Tool ID → Translation key map ─────────────────────────── */
 const TOOL_TRANS: Record<string, { name: keyof Translations; desc: keyof Translations; cat: keyof Translations }> = {
   'bg-remover':        { name: 'toolBgRemover',        desc: 'descBgRemover',        cat: 'catImage'  },
   'beat-sync':         { name: 'toolBeatSync',          desc: 'descBeatSync',          cat: 'catVideo'  },
   'word-counter':      { name: 'toolWordCounter',        desc: 'descWordCounter',        cat: 'catText'   },
   'image-resize':      { name: 'toolImageResizer',       desc: 'descImageResizer',       cat: 'catImage'  },
+  'pocket-alchemist':  { name: 'toolPocketAlchemist',    desc: 'descPocketAlchemist',    cat: 'catImage'  },
   'image-upscale':     { name: 'toolAiUpscaler',         desc: 'descAiUpscaler',         cat: 'catImage'  },
   'json-format':       { name: 'toolJsonFormatter',      desc: 'descJsonFormatter',      cat: 'catCode'   },
   'pdf-merge':         { name: 'toolPdfMerger',          desc: 'descPdfMerger',          cat: 'catPDF'    },
@@ -42,12 +46,14 @@ const TOOL_TRANS: Record<string, { name: keyof Translations; desc: keyof Transla
   'doc-integrity':     { name: 'toolDocIntegrity',       desc: 'descDocIntegrity',       cat: 'catText'   },
   'audio-transcriber': { name: 'toolAudioTranscriber',   desc: 'descAudioTranscriber',   cat: 'catAudio'  },
 };
+
 /* ─── Tool Data (internal — raw cat key used for filtering only) */
 const TOOLS = [
   { id: 'bg-remover',        cat: 'Image', icon: Eraser        },
   { id: 'beat-sync',         cat: 'Video', icon: VideoIcon     },
   { id: 'word-counter',      cat: 'Text',  icon: Type          },
   { id: 'image-resize',      cat: 'Image', icon: ImageIcon     },
+  { id: 'pocket-alchemist',  cat: 'Image', icon: FlaskConical  },
   { id: 'image-upscale',     cat: 'Image', icon: Sparkles      },
   { id: 'json-format',       cat: 'Code',  icon: Code2         },
   { id: 'pdf-merge',         cat: 'PDF',   icon: FileText      },
@@ -57,7 +63,9 @@ const TOOLS = [
   { id: 'prompt-matrix',     cat: 'Image', icon: Sparkles      },
   { id: 'doc-integrity',     cat: 'Text',  icon: FileSearch    },
   { id: 'audio-transcriber', cat: 'Audio', icon: Music         },
-];const CAT_COLORS: Record<string, string> = {
+];
+
+const CAT_COLORS: Record<string, string> = {
   Text:   '#2d5a27',
   Image:  '#4a8a42',
   Audio:  '#eab308',
@@ -67,6 +75,7 @@ const TOOLS = [
   Unit:   '#5a7e54',
   Others: '#7a8a76',
 };
+
 /* ─── Page Component ─────────────────────────────────────────── */
 export default function Home() {
   const { t } = useLanguage();
@@ -76,18 +85,21 @@ export default function Home() {
   const [query, setQuery] = useState('');
   const [activeTool, setActiveTool] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
   useEffect(() => {
     const saved = localStorage.getItem('tw-theme');
     const prefersDark = saved ? saved === 'dark' : true;
     setDark(prefersDark);
     document.documentElement.classList.toggle('dark', prefersDark);
   }, []);
+
   const toggleDark = () => {
     const next = !dark;
     setDark(next);
     localStorage.setItem('tw-theme', next ? 'dark' : 'light');
     document.documentElement.classList.toggle('dark', next);
   };
+
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
@@ -99,12 +111,14 @@ export default function Home() {
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   }, []);
+
   useEffect(() => {
     if (cmdOpen) {
       setQuery('');
       setTimeout(() => inputRef.current?.focus(), 60);
     }
   }, [cmdOpen]);
+
   const filtered = TOOLS.filter(tool => {
     const matchesCat = category === null || tool.cat === category;
     const trans = TOOL_TRANS[tool.id];
@@ -116,6 +130,7 @@ export default function Home() {
       toolDesc.toLowerCase().includes(query.toLowerCase());
     return matchesCat && matchesQ;
   });
+
   return (
     <div className="flex min-h-screen bg-texture">
       <div className="hidden lg:block">
@@ -274,6 +289,7 @@ export default function Home() {
       {activeTool === 'beat-sync'         && <BeatSync        onClose={() => setActiveTool(null)} />}
       {activeTool === 'word-counter'      && <WordCounter      onClose={() => setActiveTool(null)} />}
       {activeTool === 'image-resize'      && <ImageResizer     onClose={() => setActiveTool(null)} />}
+      {activeTool === 'pocket-alchemist'  && <PocketAlchemist  onClose={() => setActiveTool(null)} />}
       {activeTool === 'image-upscale'     && <AiUpscaler       onClose={() => setActiveTool(null)} />}
       {activeTool === 'json-format'       && <JsonFormatter    onClose={() => setActiveTool(null)} />}
       {activeTool === 'unit-convert'      && <UnitConverter    onClose={() => setActiveTool(null)} />}

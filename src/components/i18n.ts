@@ -6,6 +6,7 @@ export const TRANSLATIONS: any = {
       "beat-sync": { n: "BeatSync Engine", d: "Calculate exact video cut-points based on music BPM & FPS." },
       "word-counter": { n: "Word Counter", d: "Count words, characters, sentences and paragraphs instantly." },
       "image-resize": { n: "Image Resizer", d: "Resize images to exact dimensions while preserving quality." },
+      "pocket-alchemist": { n: "Pocket Alchemist Pro", d: "Transmute images into Unicode text art, sub-pixel glyphs, and visual FX locally in your browser." },
       "image-upscale": { n: "AI Upscaler", d: "Enhance image quality using local AI." },
       "json-format": { n: "JSON Formatter", d: "Beautify, validate, and minify JSON with syntax highlighting." },
       "pdf-merge": { n: "PDF Merger", d: "Combine multiple PDF files into a single document seamlessly." },
