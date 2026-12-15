@@ -209,7 +209,6 @@ const translations: Record<LangCode, Translations> = {
   },
 
   ur: {
-<<<<<<< HEAD
     searchPlaceholder: 'ٹولز تلاش کریں…',
     searchNoResults: 'کوئی ٹول نہیں ملا',
     allTools: 'تمام ٹولز',
@@ -288,7 +287,6 @@ const translations: Record<LangCode, Translations> = {
     result: 'نتیجہ',
     settings: 'ترتیبات',
     language: 'زبان',
-=======
     searchPlaceholder: 'Ù¹ÙˆÙ„Ø² ØªÙ„Ø§Ø´ Ú©Ø±ÛŒÚºâ€¦',
     searchNoResults: 'Ú©ÙˆØ¦ÛŒ Ù¹ÙˆÙ„ Ù†ÛÛŒÚº Ù…Ù„Ø§',
     allTools: 'ØªÙ…Ø§Ù… Ù¹ÙˆÙ„Ø²',
@@ -367,7 +365,6 @@ const translations: Record<LangCode, Translations> = {
     result: 'Ù†ØªÛŒØ¬Û',
     settings: 'ØªØ±ØªÛŒØ¨Ø§Øª',
     language: 'Ø²Ø¨Ø§Ù†',
->>>>>>> 4c06d1a (Integrate VoxPure audio cleanup studio into ToolWool)
   },
 
   ar: {
@@ -380,7 +377,6 @@ const translations: Record<LangCode, Translations> = {
     catVideo: 'ÙÙŠØ¯ÙŠÙˆ',
     catCode: 'ÙƒÙˆØ¯',
     catPDF: 'PDF',
-<<<<<<< HEAD
     catUnit: 'وحدة',
     catOthers: 'أخرى',
     allToolsHeading: 'جميع الأدوات',
@@ -450,7 +446,6 @@ const translations: Record<LangCode, Translations> = {
     result: 'النتيجة',
     settings: 'الإعدادات',
     language: 'اللغة',
-=======
     catUnit: 'ÙˆØ­Ø¯Ø©',
     catOthers: 'Ø£Ø®Ø±Ù‰',
     allToolsHeading: 'Ø¬Ù…ÙŠØ¹ Ø§Ù„Ø£Ø¯ÙˆØ§Øª',
@@ -520,7 +515,6 @@ const translations: Record<LangCode, Translations> = {
     result: 'Ø§Ù„Ù†ØªÙŠØ¬Ø©',
     settings: 'Ø§Ù„Ø¥Ø¹Ø¯Ø§Ø¯Ø§Øª',
     language: 'Ø§Ù„Ù„ØºØ©',
->>>>>>> 4c06d1a (Integrate VoxPure audio cleanup studio into ToolWool)
   },
 
   zh: {
@@ -533,7 +527,6 @@ const translations: Record<LangCode, Translations> = {
     catVideo: 'è§†é¢‘',
     catCode: 'ä»£ç ',
     catPDF: 'PDF',
-<<<<<<< HEAD
     catUnit: '单位',
     catOthers: '其他',
     allToolsHeading: '所有工具',
@@ -603,7 +596,6 @@ const translations: Record<LangCode, Translations> = {
     result: '结果',
     settings: '设置',
     language: '语言',
-=======
     catUnit: 'å•ä½',
     catOthers: 'å…¶ä»–',
     allToolsHeading: 'æ‰€æœ‰å·¥å…·',
@@ -673,7 +665,6 @@ const translations: Record<LangCode, Translations> = {
     result: 'ç»“æžœ',
     settings: 'è®¾ç½®',
     language: 'è¯­è¨€',
->>>>>>> 4c06d1a (Integrate VoxPure audio cleanup studio into ToolWool)
   },
 
   fr: {
@@ -694,12 +685,9 @@ const translations: Record<LangCode, Translations> = {
     toolBeatSync: 'Moteur BeatSync',
     toolWordCounter: 'Compteur de mots',
     toolImageResizer: 'Redimensionneur d\'image',
-<<<<<<< HEAD
     toolPocketAlchemist: 'Pocket Alchemist Pro',
     toolAiUpscaler: 'Améliorateur IA',
-=======
     toolAiUpscaler: 'AmÃ©liorateur IA',
->>>>>>> 4c06d1a (Integrate VoxPure audio cleanup studio into ToolWool)
     toolJsonFormatter: 'Formateur JSON',
     toolPdfMerger: 'Fusionneur PDF',
     toolUnitConverter: 'Convertisseur d\'unitÃ©s',
@@ -708,20 +696,17 @@ const translations: Record<LangCode, Translations> = {
     toolPromptMatrix: 'Matrice de prompts',
     toolDocIntegrity: 'Moteur d\'intÃ©gritÃ© de texte',
     toolAudioTranscriber: 'Audio en texte',
-<<<<<<< HEAD
     descBgRemover: 'Supprimez instantanément les arrière-plans des images avec l\'IA.',
     descBeatSync: 'Calculez les points de coupe vidéo exacts basés sur le BPM et les FPS.',
     descWordCounter: 'Comptez mots, caractères, phrases et paragraphes instantanément.',
     descImageResizer: 'Redimensionnez les images aux dimensions exactes tout en préservant la qualité.',
     descPocketAlchemist: 'Transformez vos images en art texte Unicode, glyphes et effets visuels localement.',
     descAiUpscaler: 'Améliorez la qualité d\'image avec l\'IA locale.',
-=======
     descBgRemover: 'Supprimez instantanÃ©ment les arriÃ¨re-plans des images avec l\'IA.',
     descBeatSync: 'Calculez les points de coupe vidÃ©o exacts basÃ©s sur le BPM et les FPS.',
     descWordCounter: 'Comptez mots, caractÃ¨res, phrases et paragraphes instantanÃ©ment.',
     descImageResizer: 'Redimensionnez les images aux dimensions exactes tout en prÃ©servant la qualitÃ©.',
     descAiUpscaler: 'AmÃ©liorez la qualitÃ© d\'image avec l\'IA locale.',
->>>>>>> 4c06d1a (Integrate VoxPure audio cleanup studio into ToolWool)
     descJsonFormatter: 'Embellissez, validez et minifiez JSON avec coloration syntaxique.',
     descPdfMerger: 'Combinez plusieurs fichiers PDF en un seul document.',
     descUnitConverter: 'Convertissez entre plus de 100 unitÃ©s de longueur, poids et plus.',
@@ -787,14 +772,11 @@ const translations: Record<LangCode, Translations> = {
     toolsHeading: 'Tools',
     toolBgRemover: 'KI Hintergrundentferner',
     toolBeatSync: 'BeatSync Engine',
-<<<<<<< HEAD
     toolWordCounter: 'Wortzähler',
     toolImageResizer: 'Bildgrößenänderer',
     toolPocketAlchemist: 'Pocket Alchemist Pro',
-=======
     toolWordCounter: 'WortzÃ¤hler',
     toolImageResizer: 'BildgrÃ¶ÃŸenÃ¤nderer',
->>>>>>> 4c06d1a (Integrate VoxPure audio cleanup studio into ToolWool)
     toolAiUpscaler: 'KI Upscaler',
     toolJsonFormatter: 'JSON Formatierer',
     toolPdfMerger: 'PDF ZusammenfÃ¼hrer',
@@ -806,18 +788,15 @@ const translations: Record<LangCode, Translations> = {
     toolAudioTranscriber: 'Audio zu Text',
     descBgRemover: 'Entfernen Sie HintergrÃ¼nde von Bildern sofort mit KI.',
     descBeatSync: 'Berechnen Sie genaue Video-Schnittpunkte basierend auf Musik-BPM & FPS.',
-<<<<<<< HEAD
     descWordCounter: 'Zählen Sie sofort Wörter, Zeichen, Sätze und Absätze.',
     descImageResizer: 'Ändern Sie die Bildgröße auf genaue Abmessungen bei Qualitätserhalt.',
     descPocketAlchemist: 'Verwandeln Sie Bilder lokal in Unicode-Textkunst, Glyphen und Effekte.',
     descAiUpscaler: 'Verbessern Sie die Bildqualität mit lokaler KI.',
     descJsonFormatter: 'Verschönern, validieren und minifizieren Sie JSON mit Syntaxhervorhebung.',
-=======
     descWordCounter: 'ZÃ¤hlen Sie sofort WÃ¶rter, Zeichen, SÃ¤tze und AbsÃ¤tze.',
     descImageResizer: 'Ã„ndern Sie die BildgrÃ¶ÃŸe auf genaue Abmessungen bei QualitÃ¤tserhalt.',
     descAiUpscaler: 'Verbessern Sie die BildqualitÃ¤t mit lokaler KI.',
     descJsonFormatter: 'VerschÃ¶nern, validieren und minifizieren Sie JSON mit Syntaxhervorhebung.',
->>>>>>> 4c06d1a (Integrate VoxPure audio cleanup studio into ToolWool)
     descPdfMerger: 'Kombinieren Sie mehrere PDF-Dateien nahtlos in ein Dokument.',
     descUnitConverter: 'Konvertieren Sie zwischen 100+ Einheiten fÃ¼r LÃ¤nge, Gewicht und mehr.',
     descRandomGenerator: 'Generieren Sie PasswÃ¶rter, UUIDs und Lorem ipsum auf Anfrage.',
@@ -883,12 +862,9 @@ const translations: Record<LangCode, Translations> = {
     toolBgRemover: 'Eliminador de fondo IA',
     toolBeatSync: 'Motor BeatSync',
     toolWordCounter: 'Contador de palabras',
-<<<<<<< HEAD
     toolImageResizer: 'Redimensionador de imágenes',
     toolPocketAlchemist: 'Pocket Alchemist Pro',
-=======
     toolImageResizer: 'Redimensionador de imÃ¡genes',
->>>>>>> 4c06d1a (Integrate VoxPure audio cleanup studio into ToolWool)
     toolAiUpscaler: 'Mejorador IA',
     toolJsonFormatter: 'Formateador JSON',
     toolPdfMerger: 'Fusionador PDF',
@@ -898,18 +874,15 @@ const translations: Record<LangCode, Translations> = {
     toolPromptMatrix: 'Matriz de prompts',
     toolDocIntegrity: 'Motor de integridad de texto',
     toolAudioTranscriber: 'Audio a texto',
-<<<<<<< HEAD
     descBgRemover: 'Elimina fondos de imágenes instantáneamente usando IA.',
     descBeatSync: 'Calcula puntos de corte de vídeo exactos basados en BPM y FPS.',
     descWordCounter: 'Cuenta palabras, caracteres, oraciones y párrafos al instante.',
     descImageResizer: 'Redimensiona imágenes a dimensiones exactas preservando la calidad.',
     descPocketAlchemist: 'Transforma imágenes en arte de texto Unicode, glifos y efectos localmente.',
-=======
     descBgRemover: 'Elimina fondos de imÃ¡genes instantÃ¡neamente usando IA.',
     descBeatSync: 'Calcula puntos de corte de vÃ­deo exactos basados en BPM y FPS.',
     descWordCounter: 'Cuenta palabras, caracteres, oraciones y pÃ¡rrafos al instante.',
     descImageResizer: 'Redimensiona imÃ¡genes a dimensiones exactas preservando la calidad.',
->>>>>>> 4c06d1a (Integrate VoxPure audio cleanup studio into ToolWool)
     descAiUpscaler: 'Mejora la calidad de imagen usando IA local.',
     descJsonFormatter: 'Embellece, valida y minifica JSON con resaltado de sintaxis.',
     descPdfMerger: 'Combina mÃºltiples archivos PDF en un solo documento sin problemas.',
@@ -970,7 +943,6 @@ const translations: Record<LangCode, Translations> = {
     catVideo: 'à¤µà¥€à¤¡à¤¿à¤¯à¥‹',
     catCode: 'à¤•à¥‹à¤¡',
     catPDF: 'PDF',
-<<<<<<< HEAD
     catUnit: 'इकाई',
     catOthers: 'अन्य',
     allToolsHeading: 'सभी टूल्स',
@@ -1040,7 +1012,6 @@ const translations: Record<LangCode, Translations> = {
     result: 'परिणाम',
     settings: 'सेटिंग्स',
     language: 'भाषा',
-=======
     catUnit: 'à¤‡à¤•à¤¾à¤ˆ',
     catOthers: 'à¤…à¤¨à¥à¤¯',
     allToolsHeading: 'à¤¸à¤­à¥€ à¤Ÿà¥‚à¤²à¥à¤¸',
@@ -1110,7 +1081,6 @@ const translations: Record<LangCode, Translations> = {
     result: 'à¤ªà¤°à¤¿à¤£à¤¾à¤®',
     settings: 'à¤¸à¥‡à¤Ÿà¤¿à¤‚à¤—à¥à¤¸',
     language: 'à¤­à¤¾à¤·à¤¾',
->>>>>>> 4c06d1a (Integrate VoxPure audio cleanup studio into ToolWool)
   },
 
   pt: {
@@ -1142,16 +1112,13 @@ const translations: Record<LangCode, Translations> = {
     toolDocIntegrity: 'Motor de integridade de texto',
     toolAudioTranscriber: 'Ãudio para texto',
     descBgRemover: 'Remova fundos de imagens instantaneamente usando IA.',
-<<<<<<< HEAD
     descBeatSync: 'Calcule pontos de corte de vídeo exatos com base no BPM e FPS da música.',
     descWordCounter: 'Conte palavras, caracteres, frases e parágrafos instantaneamente.',
     descImageResizer: 'Redimensione imagens para dimensões exatas preservando a qualidade.',
     descPocketAlchemist: 'Transforme imagens em arte de texto Unicode, glifos e efeitos visuais localmente.',
-=======
     descBeatSync: 'Calcule pontos de corte de vÃ­deo exatos com base no BPM e FPS da mÃºsica.',
     descWordCounter: 'Conte palavras, caracteres, frases e parÃ¡grafos instantaneamente.',
     descImageResizer: 'Redimensione imagens para dimensÃµes exatas preservando a qualidade.',
->>>>>>> 4c06d1a (Integrate VoxPure audio cleanup studio into ToolWool)
     descAiUpscaler: 'Melhore a qualidade da imagem usando IA local.',
     descJsonFormatter: 'Embeleze, valide e minifique JSON com destaque de sintaxe.',
     descPdfMerger: 'Combine vÃ¡rios arquivos PDF em um Ãºnico documento sem problemas.',
@@ -1212,7 +1179,6 @@ const translations: Record<LangCode, Translations> = {
     catVideo: 'Ð’Ð¸Ð´ÐµÐ¾',
     catCode: 'ÐšÐ¾Ð´',
     catPDF: 'PDF',
-<<<<<<< HEAD
     catUnit: 'Единица',
     catOthers: 'Прочее',
     allToolsHeading: 'Все инструменты',
@@ -1282,7 +1248,6 @@ const translations: Record<LangCode, Translations> = {
     result: 'Результат',
     settings: 'Настройки',
     language: 'Язык',
-=======
     catUnit: 'Ð•Ð´Ð¸Ð½Ð¸Ñ†Ð°',
     catOthers: 'ÐŸÑ€Ð¾Ñ‡ÐµÐµ',
     allToolsHeading: 'Ð’ÑÐµ Ð¸Ð½ÑÑ‚Ñ€ÑƒÐ¼ÐµÐ½Ñ‚Ñ‹',
@@ -1352,7 +1317,6 @@ const translations: Record<LangCode, Translations> = {
     result: 'Ð ÐµÐ·ÑƒÐ»ÑŒÑ‚Ð°Ñ‚',
     settings: 'ÐÐ°ÑÑ‚Ñ€Ð¾Ð¹ÐºÐ¸',
     language: 'Ð¯Ð·Ñ‹Ðº',
->>>>>>> 4c06d1a (Integrate VoxPure audio cleanup studio into ToolWool)
   },
 
   ja: {
@@ -1365,7 +1329,6 @@ const translations: Record<LangCode, Translations> = {
     catVideo: 'ãƒ“ãƒ‡ã‚ª',
     catCode: 'ã‚³ãƒ¼ãƒ‰',
     catPDF: 'PDF',
-<<<<<<< HEAD
     catUnit: '単位',
     catOthers: 'その他',
     allToolsHeading: '全ツール',
@@ -1435,7 +1398,6 @@ const translations: Record<LangCode, Translations> = {
     result: '結果',
     settings: '設定',
     language: '言語',
-=======
     catUnit: 'å˜ä½',
     catOthers: 'ãã®ä»–',
     allToolsHeading: 'å…¨ãƒ„ãƒ¼ãƒ«',
@@ -1505,7 +1467,6 @@ const translations: Record<LangCode, Translations> = {
     result: 'çµæžœ',
     settings: 'è¨­å®š',
     language: 'è¨€èªž',
->>>>>>> 4c06d1a (Integrate VoxPure audio cleanup studio into ToolWool)
   },
 
   ko: {
@@ -1518,7 +1479,6 @@ const translations: Record<LangCode, Translations> = {
     catVideo: 'ë¹„ë””ì˜¤',
     catCode: 'ì½”ë“œ',
     catPDF: 'PDF',
-<<<<<<< HEAD
     catUnit: '단위',
     catOthers: '기타',
     allToolsHeading: '모든 도구',
@@ -1588,7 +1548,6 @@ const translations: Record<LangCode, Translations> = {
     result: '결과',
     settings: '설정',
     language: '언어',
-=======
     catUnit: 'ë‹¨ìœ„',
     catOthers: 'ê¸°íƒ€',
     allToolsHeading: 'ëª¨ë“  ë„êµ¬',
@@ -1658,7 +1617,6 @@ const translations: Record<LangCode, Translations> = {
     result: 'ê²°ê³¼',
     settings: 'ì„¤ì •',
     language: 'ì–¸ì–´',
->>>>>>> 4c06d1a (Integrate VoxPure audio cleanup studio into ToolWool)
   },
 };
 
@@ -1716,9 +1674,6 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 /* â”€â”€â”€ Hook â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 export function useLanguage() {
   return useContext(LanguageContext);
-<<<<<<< HEAD
 }
-=======
 }
 
->>>>>>> 4c06d1a (Integrate VoxPure audio cleanup studio into ToolWool)

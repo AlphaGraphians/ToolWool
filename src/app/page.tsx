@@ -3,11 +3,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   Search, Moon, Sun, Command, X,
   Type, ImageIcon, Code2, FileText, Ruler, Shuffle,
-<<<<<<< HEAD
   ArrowRight, Eraser, FileSpreadsheet, Music, Sparkles, FileSearch, Video as VideoIcon, FlaskConical
-=======
   ArrowRight, Eraser, FileSpreadsheet, Music, Sparkles, FileSearch, Video as VideoIcon, AudioWaveform
->>>>>>> 4c06d1a (Integrate VoxPure audio cleanup studio into ToolWool)
 } from 'lucide-react';
 import { Sidebar } from '@/components/Sidebar';
 import { WordCounter } from '@/components/WordCounter';
@@ -32,13 +29,10 @@ const AudioTranscriber = dynamic(
   () => import('@/components/AudioTranscriber'),
   { ssr: false }
 );
-<<<<<<< HEAD
 
 /* ─── Tool ID → Translation key map ─────────────────────────── */
-=======
 const VoxPure = dynamic(() => import('@/components/VoxPure'), { ssr: false });
 /* â”€â”€â”€ Tool ID â†’ Translation key map â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
->>>>>>> 4c06d1a (Integrate VoxPure audio cleanup studio into ToolWool)
 const TOOL_TRANS: Record<string, { name: keyof Translations; desc: keyof Translations; cat: keyof Translations }> = {
   'bg-remover':        { name: 'toolBgRemover',        desc: 'descBgRemover',        cat: 'catImage'  },
   'beat-sync':         { name: 'toolBeatSync',          desc: 'descBeatSync',          cat: 'catVideo'  },
@@ -56,12 +50,9 @@ const TOOL_TRANS: Record<string, { name: keyof Translations; desc: keyof Transla
   'audio-transcriber': { name: 'toolAudioTranscriber',   desc: 'descAudioTranscriber',   cat: 'catAudio'  },
   'vox-pure':          { name: 'toolVoxPure',            desc: 'descVoxPure',            cat: 'catAudio'  },
 };
-<<<<<<< HEAD
 
 /* ─── Tool Data (internal — raw cat key used for filtering only) */
-=======
 /* â”€â”€â”€ Tool Data (internal â€” raw cat key used for filtering only) */
->>>>>>> 4c06d1a (Integrate VoxPure audio cleanup studio into ToolWool)
 const TOOLS = [
   { id: 'bg-remover',        cat: 'Image', icon: Eraser        },
   { id: 'beat-sync',         cat: 'Video', icon: VideoIcon     },
@@ -77,14 +68,11 @@ const TOOLS = [
   { id: 'prompt-matrix',     cat: 'Image', icon: Sparkles      },
   { id: 'doc-integrity',     cat: 'Text',  icon: FileSearch    },
   { id: 'audio-transcriber', cat: 'Audio', icon: Music         },
-<<<<<<< HEAD
 ];
 
 const CAT_COLORS: Record<string, string> = {
-=======
   { id: 'vox-pure',          cat: 'Audio', icon: AudioWaveform },
 ];const CAT_COLORS: Record<string, string> = {
->>>>>>> 4c06d1a (Integrate VoxPure audio cleanup studio into ToolWool)
   Text:   '#2d5a27',
   Image:  '#4a8a42',
   Audio:  '#eab308',
@@ -94,12 +82,9 @@ const CAT_COLORS: Record<string, string> = {
   Unit:   '#5a7e54',
   Others: '#7a8a76',
 };
-<<<<<<< HEAD
 
 /* ─── Page Component ─────────────────────────────────────────── */
-=======
 /* â”€â”€â”€ Page Component â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
->>>>>>> 4c06d1a (Integrate VoxPure audio cleanup studio into ToolWool)
 export default function Home() {
   const { t } = useLanguage();
   const [category, setCategory] = useState<string | null>(null);
