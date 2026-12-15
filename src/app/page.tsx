@@ -3,8 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   Search, Moon, Sun, Command, X,
   Type, ImageIcon, Code2, FileText, Ruler, Shuffle,
-  ArrowRight, Eraser, FileSpreadsheet, Music, Sparkles, FileSearch, Video as VideoIcon, FlaskConical
-  ArrowRight, Eraser, FileSpreadsheet, Music, Sparkles, FileSearch, Video as VideoIcon, AudioWaveform
+  ArrowRight, Eraser, FileSpreadsheet, Music, Sparkles, FileSearch, Video as VideoIcon, FlaskConical, AudioWaveform
 } from 'lucide-react';
 import { Sidebar } from '@/components/Sidebar';
 import { WordCounter } from '@/components/WordCounter';
@@ -29,9 +28,8 @@ const AudioTranscriber = dynamic(
   () => import('@/components/AudioTranscriber'),
   { ssr: false }
 );
-
-/* ─── Tool ID → Translation key map ─────────────────────────── */
 const VoxPure = dynamic(() => import('@/components/VoxPure'), { ssr: false });
+
 /* â”€â”€â”€ Tool ID â†’ Translation key map â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const TOOL_TRANS: Record<string, { name: keyof Translations; desc: keyof Translations; cat: keyof Translations }> = {
   'bg-remover':        { name: 'toolBgRemover',        desc: 'descBgRemover',        cat: 'catImage'  },
@@ -311,3 +309,5 @@ export default function Home() {
     </div>
   );
 }
+
+
