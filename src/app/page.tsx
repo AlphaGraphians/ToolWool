@@ -66,11 +66,11 @@ const TOOLS = [
   { id: 'prompt-matrix',     cat: 'Image', icon: Sparkles      },
   { id: 'doc-integrity',     cat: 'Text',  icon: FileSearch    },
   { id: 'audio-transcriber', cat: 'Audio', icon: Music         },
+
+  { id: 'vox-pure',          cat: 'Audio', icon: AudioWaveform },
 ];
 
 const CAT_COLORS: Record<string, string> = {
-  { id: 'vox-pure',          cat: 'Audio', icon: AudioWaveform },
-];const CAT_COLORS: Record<string, string> = {
   Text:   '#2d5a27',
   Image:  '#4a8a42',
   Audio:  '#eab308',
